@@ -484,7 +484,7 @@
     function allowedQrImage(value) {
         if (
             typeof value !== "string" ||
-            !/^\.\/gift-qr\/[A-Za-z0-9._-]+\.(?:png|jpe?g|webp)$/i.test(value)
+            !/^\.\/gift-qr\/[A-Za-z0-9._-]+\.(?:svg|png|jpe?g|webp)$/i.test(value)
         ) {
             return "";
         }
@@ -520,7 +520,8 @@
             const recipient = document.createElement("p");
             recipient.className = "gift-recipient";
             recipient.textContent = option.recipient.trim();
-            card.append(heading, recipient);
+            const actionSlot = document.createElement("div");
+            actionSlot.className = "gift-action-slot";
 
             if (link) {
                 const anchor = document.createElement("a");
@@ -529,14 +530,16 @@
                 anchor.target = "_blank";
                 anchor.rel = "noopener noreferrer";
                 anchor.textContent = `Open ${option.platform}`;
-                card.append(anchor);
+                actionSlot.append(anchor);
             }
+            card.append(heading, recipient, actionSlot);
             if (qrImage) {
                 const image = document.createElement("img");
                 image.className = "gift-qr";
                 image.src = qrImage;
-                image.alt = `Official ${option.platform} payment QR code for ${option.recipient.trim()}`;
+                image.alt = `${option.platform} payment QR code for ${option.recipient.trim()}`;
                 image.loading = "lazy";
+                image.decoding = "async";
                 card.append(image);
             }
             container.append(card);
