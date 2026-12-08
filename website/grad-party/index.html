@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f4ed">
+    <meta name="description" content="Join me in celebrating my WGU MSCS AIML graduation.">
+    <meta name="referrer" content="no-referrer">
+    <title>You're Invited | Graduation Celebration</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script src="./config.js"></script>
+    <script src="./app.js" defer></script>
+</head>
+
+<body>
+    <a class="skip-link" href="#main">Skip to invitation</a>
+    <header class="site-header">
+        <a class="wordmark" href="/" aria-label="Return to the resume site">JD Roche</a>
+        <span class="header-note">A celebration of learning</span>
+    </header>
+
+    <main id="main">
+        <section id="home-view" class="page-view" aria-labelledby="invitation-title">
+            <section class="hero">
+                <p class="eyebrow">Please join me</p>
+                <div class="hero-introduction">
+                    <svg class="graduation-cap" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+                        <path d="M4 23 32 10l28 13-28 13L4 23Z" fill="currentColor" />
+                        <path d="M15 29v12c9 8 25 8 34 0V29" fill="none" stroke="currentColor" stroke-width="3" />
+                        <path d="M58 24v17m-4 0h8" fill="none" stroke="currentColor" stroke-linecap="round"
+                            stroke-width="3" />
+                        <circle cx="32" cy="23" r="2" fill="#fffefa" />
+                    </svg>
+                    <div class="hero-copy">
+                        <h1 id="invitation-title" tabindex="-1">A new chapter,<br><em>worth celebrating.</em></h1>
+                        <p class="intro">
+                            Dave is celebrating the completion of his WGU Master of Science in
+                            Computer Science, with an emphasis in AI and Machine Learning.
+                            He'd be delighted to celebrate with you.
+                        </p>
+                    </div>
+                </div>
+                <div class="event-details" aria-label="Party date, time, and location">
+                    <div>
+                        <span class="detail-label">When</span>
+                        <span>Saturday, January 2, 2027</span>
+                        <span>7:00–11:30 p.m. Eastern</span>
+                    </div>
+                    <div>
+                        <span class="detail-label">Where</span>
+                        <span id="event-location">North Bethesda, MD</span>
+                        <span id="location-status" class="location-status" aria-live="polite"></span>
+                    </div>
+                </div>
+                <p class="hero-note">Good company, a little music, and a reason to raise a glass.</p>
+            </section>
+
+            <nav class="home-navigation" aria-label="Party information">
+                <a class="button button-primary" href="#rsvp-view" data-page-link>RSVP with my invitation</a>
+                <a class="button button-secondary" href="#recovery-view" data-page-link>Retrieve a saved RSVP</a>
+                <a class="button button-secondary" href="#gift-view" data-page-link>Optional gifts</a>
+            </nav>
+            <p class="closing-note">I hope you can make it. Looking forward to celebrating together. 🪇</p>
+        </section>
+
+        <section id="rsvp-view" class="page-view panel" aria-labelledby="rsvp-heading" hidden>
+            <div class="section-heading">
+                <p class="eyebrow">Kindly reply</p>
+                <h2 id="rsvp-heading" tabindex="-1">Will you be there?</h2>
+                <p>Your personal invitation link lets you securely send or update your reply.</p>
+            </div>
+            <p id="invite-status" class="notice" role="status" aria-live="polite"></p>
+            <form id="rsvp-form" novalidate>
+                <fieldset id="invite-fields" disabled>
+                    <legend class="sr-only">Your graduation party RSVP</legend>
+                    <label for="guest-name">Name</label>
+                    <input id="guest-name" name="name" type="text" autocomplete="name" maxlength="120" required>
+
+                    <label for="guest-email">Email for confirmations</label>
+                    <input id="guest-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+                    <p class="field-note">
+                        We’ll verify this address before sending your confirmation or using it to retrieve your saved
+                        RSVP.
+                    </p>
+
+                    <label for="attendance">Can you make it?</label>
+                    <select id="attendance" name="attendance" required>
+                        <option value="">Choose one</option>
+                        <option value="attending">Joyfully, yes</option>
+                        <option value="declined">I'm sorry to miss it</option>
+                    </select>
+
+                    <div id="party-size-field">
+                        <label for="party-size">Party size, including you</label>
+                        <input id="party-size" name="partySize" type="number" min="1" max="6" step="1" value="1"
+                            inputmode="numeric" required>
+                    </div>
+
+                    <label for="dietary-notes">Dietary or accessibility notes <span>(optional)</span></label>
+                    <textarea id="dietary-notes" name="dietaryNotes" rows="3" maxlength="500"></textarea>
+
+                    <label for="music-requests-opt-in">Would you like to request songs? <span>(optional)</span></label>
+                    <select id="music-requests-opt-in" name="musicRequestsOptIn">
+                        <option value="no" selected>No, thank you</option>
+                        <option value="yes">Yes, I'd love to</option>
+                    </select>
+                    <div id="music-request-fields" class="music-request-fields" hidden>
+                        <p id="music-request-help" class="field-note">
+                            Add up to three songs. Include both the song name and artist; cancel any request you change
+                            your mind about.
+                        </p>
+                        <div id="music-request-list" class="music-request-list"></div>
+                        <button id="add-music-request" class="button button-secondary add-music-request" type="button"
+                            aria-label="Add another song request">
+                            + Add another song
+                        </button>
+                    </div>
+
+                    <p class="privacy-note">
+                        I’ll use your contact details, reply, notes, and any song requests only to plan the celebration.
+                        RSVP details are private and will be deleted after March 2, 2027.
+                    </p>
+                    <button id="submit-rsvp" class="button button-primary" type="submit">
+                        Send my RSVP
+                    </button>
+                </fieldset>
+            </form>
+            <p class="view-return"><a href="#home-view" data-page-link>Back to welcome</a></p>
+        </section>
+
+        <section id="recovery-view" class="page-view panel" aria-labelledby="recovery-heading" hidden>
+            <div class="section-heading">
+                <p class="eyebrow">Already replied?</p>
+                <h2 id="recovery-heading" tabindex="-1">Retrieve a saved RSVP</h2>
+                <p>Enter the email address you entered and verified when saving your RSVP. If it matches, we’ll email a
+                    secure, time-limited link. If you haven’t submitted an RSVP and misplaced your personal invitation,
+                    please contact me for a new link.</p>
+            </div>
+            <form id="recovery-form" novalidate>
+                <label for="recovery-email">Email</label>
+                <input id="recovery-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+                <button id="submit-recovery" class="button button-secondary" type="submit">
+                    Email me a secure link
+                </button>
+                <p id="recovery-status" class="notice" role="status" aria-live="polite"></p>
+            </form>
+            <p class="view-return"><a href="#home-view" data-page-link>Back to welcome</a></p>
+        </section>
+
+        <section id="gift-view" class="page-view panel" aria-labelledby="gift-heading" hidden>
+            <div class="section-heading">
+                <p class="eyebrow">Entirely optional</p>
+                <h2 id="gift-heading" tabindex="-1">If you’d like to give</h2>
+                <p>Your presence is the best gift. If you’d still like to celebrate with a little something, here are a
+                    few options.</p>
+            </div>
+            <div id="gift-options" class="gift-options">
+                <p id="gift-placeholder" class="gift-placeholder">
+                    Optional gift details will be shared here once they’re finalized.
+                </p>
+            </div>
+            <p class="view-return"><a href="#home-view" data-page-link>Back to welcome</a></p>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <span>With gratitude,</span>
+        <strong>David</strong>
+        <a href="/">Return to resume</a>
+    </footer>
+</body>
+
+</html>

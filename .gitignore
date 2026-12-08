@@ -36,3 +36,13 @@ override.tf.json
 # Ignore CLI configuration files
 .terraformrc
 terraform.rc
+
+# Private graduation-party planning documents
+/GRAD_PARTY_RSVP_IMPLEMENTATION_GUIDE.md
+/GRAD_PARTY_RSVP_ARCHITECTURE.drawio
+/GRAD_PARTY_RSVP_DATA_MODEL.drawio
+/GRAD_PARTY_RSVP_ERD.drawio
+/infra/grad-party/grad-party-rsvp.zip
+/infra/grad-party/private/
+__pycache__/
+*.py[cod]
