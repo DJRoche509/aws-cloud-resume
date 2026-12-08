@@ -4,21 +4,21 @@ window.GRAD_PARTY_CONFIG = Object.freeze({
     giftOptions: [
         {
             platform: "Venmo",
-            recipient: "Dave J Roc · @DaveJRoc",
-            url: "https://venmo.com/code?user_id=1959193212878848971&created=1796675814",
-            qrImage: "./gift-qr/venmo.jpg"
+            recipient: "@DaveJRoc",
+            url: "https://venmo.com/code?user_id=1959193212878848971&created=1796675932&printed=true",
+            qrImage: "./gift-qr/venmo.svg"
         },
         {
             platform: "Zelle",
             recipient: "Send to 240-606-6326",
             url: "https://enroll.zellepay.com/qr-codes?data=eyJuYW1lIjoiSnVuaW9yIiwidG9rZW4iOiIxMjQwNjA2NjMyNiJ9",
-            qrImage: "./gift-qr/zelle.png"
+            qrImage: "./gift-qr/zelle.svg"
         },
         {
             platform: "Cash App",
-            recipient: "David Junior Roche · $Coolos",
-            url: "https://cash.app/$Coolos",
-            qrImage: "./gift-qr/cashapp.png"
+            recipient: "$Coolyos",
+            url: "https://cash.app/$Coolyos?qr=1",
+            qrImage: "./gift-qr/cashapp.svg"
         }
     ]
 });

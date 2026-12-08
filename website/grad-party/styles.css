@@ -447,17 +447,28 @@ textarea {
 }
 
 .gift-recipient {
+    display: flex;
+    min-height: 2.8em;
+    align-items: center;
+    justify-content: center;
     margin: 0;
     color: var(--muted);
     overflow-wrap: anywhere;
 }
 
+.gift-action-slot {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+}
+
 .gift-qr {
+    display: block;
     width: min(100%, 190px);
     height: auto;
     aspect-ratio: 1;
-    border: 1px solid var(--line);
-    background: white;
+    background: transparent;
     object-fit: contain;
 }
 
