@@ -16,12 +16,26 @@ variable "allowed_origin" {
 }
 
 variable "ses_from_email" {
-  description = "Verified SES sender identity used for RSVP confirmations."
+  description = "Sender address under the verified SES domain identity."
   type        = string
 
   validation {
-    condition     = can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.ses_from_email))
-    error_message = "ses_from_email must be a valid email address verified with SES."
+    condition = (
+      can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.ses_from_email)) &&
+      endswith(lower(var.ses_from_email), "@${lower(var.ses_domain)}")
+    )
+    error_message = "ses_from_email must be a valid address under ses_domain."
+  }
+}
+
+variable "ses_domain" {
+  description = "Verified SES domain identity used for RSVP email."
+  type        = string
+  default     = "jdroche.com"
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$", var.ses_domain))
+    error_message = "ses_domain must be a valid DNS domain."
   }
 }
 
@@ -34,10 +48,10 @@ variable "venue_parameter_name" {
 variable "venue_release_at_utc" {
   description = "RFC3339 UTC instant when the venue endpoint may reveal the street address."
   type        = string
-  default     = "2027-01-08T00:00:00Z"
+  default     = "2027-01-01T00:00:00Z"
 
   validation {
-    condition     = can(timecmp(var.venue_release_at_utc, "2027-01-08T00:00:00Z"))
+    condition     = can(timecmp(var.venue_release_at_utc, "2027-01-01T00:00:00Z"))
     error_message = "venue_release_at_utc must be an RFC3339 timestamp."
   }
 }

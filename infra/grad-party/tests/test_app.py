@@ -36,7 +36,7 @@ class FakeTable:
         values = kwargs.get("ExpressionAttributeValues", {})
         names = kwargs["ExpressionAttributeNames"]
         expression = kwargs["UpdateExpression"]
-        if "#last_attempt" in kwargs["ExpressionAttributeNames"]:
+        if "#last_attempt" in kwargs["ExpressionAttributeNames"] and ":cutoff" in values:
             cutoff = values[":cutoff"]
             last_attempt = self.item.get("lastEmailAttemptAt")
             if last_attempt is not None and last_attempt > cutoff:
@@ -129,7 +129,7 @@ class RsvpHandlerTests(unittest.TestCase):
                 "SES_FROM_EMAIL": "party@example.com",
                 "ACCESS_TABLE_NAME": "grad-party-access-tokens",
                 "VENUE_PARAMETER_NAME": "/grad-party/venue/full-address",
-                "VENUE_RELEASE_AT_UTC": "2027-01-08T00:00:00Z",
+                "VENUE_RELEASE_AT_UTC": "2027-01-01T00:00:00Z",
                 "VENUE_PRE_RELEASE": "North Bethesda, MD",
             }
         )
@@ -192,9 +192,15 @@ class RsvpHandlerTests(unittest.TestCase):
         self.assertEqual(self.table.item["name"], "Alex Guest")
         self.assertEqual(self.table.item["partySize"], 2)
         self.assertEqual(self.table.item["dietaryNotes"], "Vegetarian")
+        self.assertFalse(self.table.item["musicRequestsOptIn"])
+        self.assertEqual(self.table.item["musicRequests"], [])
         self.assertEqual(
             self.ses.messages[0]["Destination"]["ToAddresses"],
             ["guest@example.com"],
+        )
+        self.assertIn(
+            "replies are not monitored",
+            self.ses.messages[0]["Content"]["Simple"]["Body"]["Text"]["Data"],
         )
         serialized = json.dumps(body)
         self.assertNotIn("guest@example.com", serialized)
@@ -211,6 +217,100 @@ class RsvpHandlerTests(unittest.TestCase):
         self.assertEqual(response["statusCode"], 403)
         self.assertEqual(self.table.updated, [])
         self.assertEqual(self.ses.messages, [])
+
+    def test_music_requests_are_saved_with_and_returned_for_authorized_rsvp(self):
+        requests = [
+            {"songName": "Dreams", "artist": "Fleetwood Mac"},
+            {"songName": "September", "artist": "Earth, Wind & Fire"},
+        ]
+        saved = app.handle_event(
+            self.post(
+                {
+                    "musicRequestsOptIn": True,
+                    "musicRequests": requests,
+                }
+            ),
+            table=self.table,
+            ssm=self.ssm,
+            ses=self.ses,
+            now=self.now,
+        )
+        self.assertEqual(saved["statusCode"], 200)
+        self.assertTrue(self.table.item["musicRequestsOptIn"])
+        self.assertEqual(self.table.item["musicRequests"], requests)
+
+        retrieved = app.handle_event(
+            {
+                "requestContext": {"http": {"method": "GET"}},
+                "rawPath": f"/rsvps/{self.item['rsvpId']}",
+                "headers": {"authorization": f"Bearer {self.token}"},
+            },
+            table=self.table,
+            access_table=self.access_table,
+            now=self.now,
+        )
+        self.assertEqual(retrieved["statusCode"], 200)
+        self.assertTrue(self.response_body(retrieved)["musicRequestsOptIn"])
+        self.assertEqual(self.response_body(retrieved)["musicRequests"], requests)
+
+    def test_choosing_no_music_requests_clears_previous_requests(self):
+        self.table.item["musicRequestsOptIn"] = True
+        self.table.item["musicRequests"] = [
+            {"songName": "Dreams", "artist": "Fleetwood Mac"}
+        ]
+        response = app.handle_event(
+            self.post({"musicRequestsOptIn": False, "musicRequests": []}),
+            table=self.table,
+            ssm=self.ssm,
+            ses=self.ses,
+            now=self.now,
+        )
+        self.assertEqual(response["statusCode"], 200)
+        self.assertFalse(self.table.item["musicRequestsOptIn"])
+        self.assertEqual(self.table.item["musicRequests"], [])
+
+    def test_invalid_music_requests_are_rejected_before_saving(self):
+        valid_request = {"songName": "Dreams", "artist": "Fleetwood Mac"}
+        invalid_payloads = [
+            {"musicRequestsOptIn": True, "musicRequests": []},
+            {
+                "musicRequestsOptIn": True,
+                "musicRequests": [{"songName": "Dreams", "artist": ""}],
+            },
+            {
+                "musicRequestsOptIn": True,
+                "musicRequests": [valid_request] * 4,
+            },
+            {"musicRequestsOptIn": False, "musicRequests": [valid_request]},
+            {
+                "musicRequestsOptIn": "yes",
+                "musicRequests": [valid_request],
+            },
+            {
+                "musicRequestsOptIn": True,
+                "musicRequests": [
+                    {"songName": "x" * 151, "artist": "Artist"}
+                ],
+            },
+            {
+                "musicRequestsOptIn": True,
+                "musicRequests": [
+                    {"songName": "Song", "artist": "x" * 121}
+                ],
+            },
+        ]
+        for payload in invalid_payloads:
+            with self.subTest(payload=payload):
+                self.table.updated.clear()
+                response = app.handle_event(
+                    self.post(payload),
+                    table=self.table,
+                    ssm=self.ssm,
+                    ses=self.ses,
+                    now=self.now,
+                )
+                self.assertEqual(response["statusCode"], 400)
+                self.assertEqual(self.table.updated, [])
 
     def test_party_size_cannot_exceed_invitation_allowance(self):
         response = app.handle_event(
@@ -378,7 +478,7 @@ class RsvpHandlerTests(unittest.TestCase):
         self.assertEqual(response["headers"]["cache-control"], "no-store")
 
     def test_venue_reveals_full_address_only_after_release(self):
-        after_release = datetime(2027, 1, 8, 0, 0, 1, tzinfo=timezone.utc)
+        after_release = datetime(2027, 1, 1, 0, 0, 1, tzinfo=timezone.utc)
         response = app.handle_event(
             {"requestContext": {"http": {"method": "GET"}}, "rawPath": "/venue"},
             ssm=self.ssm,
@@ -427,8 +527,14 @@ class RsvpHandlerTests(unittest.TestCase):
         self.assertEqual(unauthorized_update["statusCode"], 404)
         self.assertEqual(self.table.updated, [])
 
+        initial_music_request = {"songName": "Dreams", "artist": "Fleetwood Mac"}
         created = app.handle_event(
-            self.post(),
+            self.post(
+                {
+                    "musicRequestsOptIn": True,
+                    "musicRequests": [initial_music_request],
+                }
+            ),
             table=self.table,
             ssm=self.ssm,
             ses=self.ses,
@@ -448,10 +554,18 @@ class RsvpHandlerTests(unittest.TestCase):
         )
         self.assertEqual(self.response_body(read)["name"], "Alex Guest")
         self.assertEqual(self.response_body(read)["email"], "guest@example.com")
+        self.assertEqual(
+            self.response_body(read)["musicRequests"],
+            [initial_music_request],
+        )
 
         payload = json.loads(self.post()["body"])
         payload.pop("inviteToken")
         payload["name"] = "Alex Updated"
+        payload["musicRequestsOptIn"] = True
+        payload["musicRequests"] = [
+            {"songName": "September", "artist": "Earth, Wind & Fire"}
+        ]
         with patch.object(app, "AWS_OPERATION_ERRORS", (FakeAwsError,)):
             updated = app.handle_event(
                 {
@@ -471,6 +585,10 @@ class RsvpHandlerTests(unittest.TestCase):
             )
         self.assertTrue(self.response_body(updated)["saved"])
         self.assertEqual(self.table.item["name"], "Alex Updated")
+        self.assertEqual(
+            self.table.item["musicRequests"],
+            [{"songName": "September", "artist": "Earth, Wind & Fire"}],
+        )
 
     def test_email_change_is_pending_until_one_time_verification(self):
         with patch.object(app, "AWS_OPERATION_ERRORS", (FakeAwsError,)):
@@ -505,6 +623,8 @@ class RsvpHandlerTests(unittest.TestCase):
                 },
                 table=self.table,
                 access_table=self.access_table,
+                ssm=self.ssm,
+                ses=self.ses,
                 now=datetime(2026, 12, 20, 12, 1, tzinfo=timezone.utc),
             )
 
@@ -512,6 +632,11 @@ class RsvpHandlerTests(unittest.TestCase):
         self.assertEqual(verified["statusCode"], 200)
         self.assertEqual(self.table.item["email"], "new@example.net")
         self.assertTrue(self.table.item["emailVerified"])
+        self.assertEqual(self.response_body(verified)["confirmationEmail"], "sent")
+        self.assertEqual(
+            self.ses.messages[-1]["Destination"]["ToAddresses"],
+            ["new@example.net"],
+        )
         self.assertNotIn("pendingEmail", self.table.item)
         replayed = app.handle_event(
             {
@@ -522,9 +647,97 @@ class RsvpHandlerTests(unittest.TestCase):
             },
             table=self.table,
             access_table=self.access_table,
+            ssm=self.ssm,
+            ses=self.ses,
             now=datetime(2026, 12, 20, 12, 1, 1, tzinfo=timezone.utc),
         )
         self.assertEqual(replayed["statusCode"], 410)
+
+    def test_guest_email_is_collected_and_verified_before_confirmation_or_recovery(self):
+        self.table.item.pop("email")
+        self.table.item.pop("emailLookup")
+        self.table.item.pop("invitationEmail")
+        self.table.item["emailVerified"] = False
+        with patch.object(app, "AWS_OPERATION_ERRORS", (FakeAwsError,)):
+            response = app.handle_event(
+                self.post({"email": "self-entered@example.net"}),
+                table=self.table,
+                access_table=self.access_table,
+                ssm=self.ssm,
+                ses=self.ses,
+                now=self.now,
+            )
+            body = self.response_body(response)
+            self.assertEqual(response["statusCode"], 200)
+            self.assertEqual(body["emailUpdate"], "sent")
+            self.assertEqual(body["confirmationEmail"], "verification_required")
+            self.assertNotIn("email", self.table.item)
+            self.assertEqual(self.table.item["pendingEmail"], "self-entered@example.net")
+            self.assertEqual(
+                self.ses.messages[0]["Destination"]["ToAddresses"],
+                ["self-entered@example.net"],
+            )
+            verification_message = self.ses.messages[0]
+            self.assertIn(
+                "replies are not monitored",
+                verification_message["Content"]["Simple"]["Body"]["Text"]["Data"],
+            )
+            verification_link = next(
+                line
+                for line in verification_message["Content"]["Simple"]["Body"]["Text"]["Data"].splitlines()
+                if "#verify-email=" in line
+            )
+            verification_token = parse_qs(urlsplit(verification_link).fragment)["verify-email"][0]
+            verified = app.handle_event(
+                {
+                    "requestContext": {"http": {"method": "POST"}},
+                    "rawPath": "/rsvps/verify-email",
+                    "headers": {"content-type": "application/json"},
+                    "body": json.dumps({"verificationToken": verification_token}),
+                },
+                table=self.table,
+                access_table=self.access_table,
+                ssm=self.ssm,
+                ses=self.ses,
+                now=datetime(2026, 12, 20, 12, 1, tzinfo=timezone.utc),
+            )
+        self.assertEqual(verified["statusCode"], 200)
+        self.assertEqual(self.table.item["email"], "self-entered@example.net")
+        self.assertTrue(self.table.item["emailVerified"])
+        self.assertEqual(self.response_body(verified)["confirmationEmail"], "sent")
+        self.assertEqual(
+            self.ses.messages[-1]["Destination"]["ToAddresses"],
+            ["self-entered@example.net"],
+        )
+        recovery_request = {
+            "requestContext": {"http": {"method": "POST"}},
+            "rawPath": "/rsvp-recovery",
+            "headers": {"content-type": "application/json"},
+            "body": json.dumps({"email": "SELF-ENTERED@example.net"}),
+        }
+        with patch.object(app, "AWS_OPERATION_ERRORS", (FakeAwsError,)):
+            recovered = app.handle_event(
+                recovery_request,
+                table=self.table,
+                access_table=self.access_table,
+                ses=self.ses,
+                now=datetime(2026, 12, 20, 12, 2, tzinfo=timezone.utc),
+            )
+        self.assertEqual(recovered["statusCode"], 202)
+        self.assertEqual(
+            self.ses.messages[-1]["Destination"]["ToAddresses"],
+            ["self-entered@example.net"],
+        )
+        self.assertIn(
+            "access link",
+            self.ses.messages[-1]["Content"]["Simple"]["Subject"]["Data"],
+        )
+
+    def test_lambda_handler_returns_sanitized_error_for_unexpected_failure(self):
+        with patch.object(app, "_route", side_effect=RuntimeError("sensitive details")):
+            response = app.lambda_handler({}, None)
+        self.assertEqual(response["statusCode"], 503)
+        self.assertNotIn("sensitive details", response["body"])
 
     def test_rate_limited_recovery_link_authorizes_private_rsvp_access(self):
         created = app.handle_event(
@@ -552,6 +765,10 @@ class RsvpHandlerTests(unittest.TestCase):
                 now=self.now,
             )
             recovery_message = self.ses.messages[-1]
+            self.assertIn(
+                "replies are not monitored",
+                recovery_message["Content"]["Simple"]["Body"]["Text"]["Data"],
+            )
             recovery_link = next(
                 line for line in recovery_message["Content"]["Simple"]["Body"]["Text"]["Data"].splitlines()
                 if "#access=" in line

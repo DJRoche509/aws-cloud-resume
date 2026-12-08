@@ -10,7 +10,7 @@ locals {
   log_group           = "/aws/lambda/${local.function_name}"
   lambda_zip          = "${path.module}/grad-party-rsvp.zip"
   venue_parameter_arn = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter${var.venue_parameter_name}"
-  ses_identity_arn    = "arn:aws:ses:${var.aws_region}:${data.aws_caller_identity.current.account_id}:identity/${var.ses_from_email}"
+  ses_identity_arn    = "arn:aws:ses:${var.aws_region}:${data.aws_caller_identity.current.account_id}:identity/${var.ses_domain}"
 }
 
 data "archive_file" "lambda" {
@@ -54,7 +54,7 @@ resource "aws_dynamodb_table" "rsvps" {
   tags = {
     Project     = "grad-party"
     DataClass   = "temporary-rsvp"
-    RetainUntil = "2027-03-09"
+    RetainUntil = "2027-03-02"
   }
 }
 
@@ -82,7 +82,7 @@ resource "aws_dynamodb_table" "access_tokens" {
   tags = {
     Project     = "grad-party"
     DataClass   = "temporary-access-tokens"
-    RetainUntil = "2027-03-09"
+    RetainUntil = "2027-03-02"
   }
 }
 
@@ -168,6 +168,11 @@ resource "aws_iam_role_policy" "lambda" {
         Effect   = "Allow"
         Action   = ["ses:SendEmail"]
         Resource = local.ses_identity_arn
+        Condition = {
+          StringEquals = {
+            "ses:FromAddress" = var.ses_from_email
+          }
+        }
       }
     ]
   })

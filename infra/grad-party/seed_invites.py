@@ -36,7 +36,9 @@ def _read_invites(path):
             or any(ord(char) < 32 for char in name)
         ):
             raise ValueError(f"Invitation {index} has an invalid name.")
-        if (
+        if email is None or (isinstance(email, str) and not email.strip()):
+            email = None
+        elif (
             not isinstance(email, str)
             or len(email.strip()) > 254
             or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email.strip())
@@ -47,7 +49,7 @@ def _read_invites(path):
         normalized.append(
             {
                 "name": name.strip(),
-                "email": email.strip(),
+                "email": email.strip() if email else None,
                 "maxPartySize": maximum,
             }
         )
@@ -81,24 +83,30 @@ def _make_items(invitations, base_url, expires_at):
                 "inviteTokenHash": token_hash,
                 "rsvpId": rsvp_id,
                 "invitedName": invitation["name"],
-                "invitationEmail": invitation["email"],
-                "email": invitation["email"],
-                "emailLookup": invitation["email"].casefold(),
-                "emailVerified": True,
                 "maxPartySize": invitation["maxPartySize"],
                 "createdAt": int(datetime.now(timezone.utc).timestamp()),
                 "expiresAt": expires_at,
             }
         )
+        if invitation.get("email"):
+            records[-1].update(
+                {
+                    "invitationEmail": invitation["email"],
+                    "email": invitation["email"],
+                    "emailLookup": invitation["email"].casefold(),
+                    "emailVerified": True,
+                }
+            )
         private_links.append(
             {
                 "name": invitation["name"],
-                "email": invitation["email"],
                 "inviteUrl": (
                     f"{base_url}#invite={quote(token, safe='')}&rsvpId={rsvp_id}"
                 ),
             }
         )
+        if invitation.get("email"):
+            private_links[-1]["email"] = invitation["email"]
     return records, private_links
 
 
@@ -161,8 +169,8 @@ def main():
     parser.add_argument(
         "--expires-at",
         type=int,
-        default=1804550400,
-        help="DynamoDB TTL epoch; defaults to March 9, 2027 UTC.",
+        default=1803945600,
+        help="DynamoDB TTL epoch; defaults to March 2, 2027 UTC.",
     )
     args = parser.parse_args()
 

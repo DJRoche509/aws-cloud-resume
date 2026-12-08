@@ -13,10 +13,14 @@ MAX_BODY_BYTES = 8192
 MAX_NOTE_LENGTH = 500
 MAX_NAME_LENGTH = 120
 MAX_EMAIL_LENGTH = 254
+MAX_MUSIC_REQUESTS = 3
+MAX_SONG_NAME_LENGTH = 150
+MAX_ARTIST_NAME_LENGTH = 120
 EMAIL_COOLDOWN_SECONDS = 300
 RECOVERY_COOLDOWN_SECONDS = 900
 ACCESS_TOKEN_TTL_SECONDS = 1800
 COOLDOWN_TTL_SECONDS = 2592000
+NO_REPLY_NOTICE = "This is an automated message; replies are not monitored."
 INVITE_TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9_-]{32,128}$")
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 RSVP_ID_PATTERN = re.compile(
@@ -30,6 +34,13 @@ except ImportError:
     AWS_OPERATION_ERRORS = ()
 else:
     AWS_OPERATION_ERRORS = (BotoCoreError, ClientError)
+
+HANDLED_OPERATION_ERRORS = AWS_OPERATION_ERRORS + (
+    KeyError,
+    RuntimeError,
+    TypeError,
+    ValueError,
+)
 
 
 class InvalidRequest(ValueError):
@@ -180,17 +191,45 @@ def _validated_submission(payload, invited_party):
         if ord(character) < 32 and character not in "\n\t":
             raise InvalidRequest("Notes contain unsupported characters.")
 
+    music_requests_opt_in = payload.get("musicRequestsOptIn", False)
+    if not isinstance(music_requests_opt_in, bool):
+        raise InvalidRequest("Choose whether you want to request songs.")
+    music_requests = payload.get("musicRequests", [])
+    if not isinstance(music_requests, list) or len(music_requests) > MAX_MUSIC_REQUESTS:
+        raise InvalidRequest(f"You can request up to {MAX_MUSIC_REQUESTS} songs.")
+    if music_requests_opt_in and not music_requests:
+        raise InvalidRequest("Add at least one complete song request or choose No.")
+    if not music_requests_opt_in and music_requests:
+        raise InvalidRequest("Song requests must be empty when you choose No.")
+
+    clean_music_requests = []
+    for request in music_requests:
+        if not isinstance(request, dict) or set(request) != {"songName", "artist"}:
+            raise InvalidRequest("Each song request needs a song name and artist.")
+        clean_music_requests.append(
+            {
+                "songName": _clean_text(
+                    request["songName"], "Song name", MAX_SONG_NAME_LENGTH
+                ),
+                "artist": _clean_text(
+                    request["artist"], "Artist name", MAX_ARTIST_NAME_LENGTH
+                ),
+            }
+        )
+
     return {
         "name": name,
         "email": _clean_email(payload.get("email")),
         "attendance": attendance,
         "partySize": party_size,
         "dietaryNotes": note,
+        "musicRequestsOptIn": music_requests_opt_in,
+        "musicRequests": clean_music_requests,
     }
 
 
 def _resolve_location(ssm, now):
-    release_value = os.environ.get("VENUE_RELEASE_AT_UTC", "2027-01-08T00:00:00Z")
+    release_value = os.environ.get("VENUE_RELEASE_AT_UTC", "2027-01-01T00:00:00Z")
     try:
         release_at = datetime.fromisoformat(release_value.replace("Z", "+00:00"))
     except ValueError as error:
@@ -229,7 +268,8 @@ def _persist_rsvp(table, token_hash, submission, now_epoch, expires_at):
         Key={"inviteTokenHash": token_hash},
         UpdateExpression=(
             "SET #name = :name, #status = :status, #party = :party, "
-            "#notes = :notes, #updated = :updated, #expires = :expires"
+            "#notes = :notes, #music_opt_in = :music_opt_in, "
+            "#music_requests = :music_requests, #updated = :updated, #expires = :expires"
         ),
         ConditionExpression="attribute_exists(#token_hash)",
         ExpressionAttributeNames={
@@ -238,6 +278,8 @@ def _persist_rsvp(table, token_hash, submission, now_epoch, expires_at):
             "#status": "rsvpStatus",
             "#party": "partySize",
             "#notes": "dietaryNotes",
+            "#music_opt_in": "musicRequestsOptIn",
+            "#music_requests": "musicRequests",
             "#updated": "updatedAt",
             "#expires": "expiresAt",
         },
@@ -246,6 +288,8 @@ def _persist_rsvp(table, token_hash, submission, now_epoch, expires_at):
             ":status": submission["attendance"],
             ":party": submission["partySize"],
             ":notes": submission["dietaryNotes"],
+            ":music_opt_in": submission["musicRequestsOptIn"],
+            ":music_requests": submission["musicRequests"],
             ":updated": now_epoch,
             ":expires": expires_at,
         },
@@ -280,17 +324,18 @@ def _claim_email_slot(table, token_hash, now_epoch):
     return True
 
 
-def _set_email_status(table, token_hash, email_status):
+def _set_email_status(table, token_hash, email_status, now_epoch):
     try:
         table.update_item(
             Key={"inviteTokenHash": token_hash},
-            UpdateExpression="SET #email_status = :status",
+            UpdateExpression="SET #email_status = :status, #last_attempt = :now",
             ConditionExpression="attribute_exists(#token_hash)",
             ExpressionAttributeNames={
                 "#token_hash": "inviteTokenHash",
                 "#email_status": "lastEmailStatus",
+                "#last_attempt": "lastEmailAttemptAt",
             },
-            ExpressionAttributeValues={":status": email_status},
+            ExpressionAttributeValues={":status": email_status, ":now": now_epoch},
         )
     except AWS_OPERATION_ERRORS as error:
         logger.error("Email status update failed (%s)", _error_code(error))
@@ -483,7 +528,8 @@ def _start_email_verification(
                                 "for your graduation party RSVP:\n\n"
                                 f"{verification_url}\n\n"
                                 "This link expires in 30 minutes. If you did not "
-                                "request this change, you can ignore this message."
+                                "request this change, you can ignore this message.\n\n"
+                                f"{NO_REPLY_NOTICE}"
                             ),
                             "Charset": "UTF-8",
                         }
@@ -513,27 +559,34 @@ def _confirmation_text(name, attendance, party_size, location):
         f"Response: {attendance_text}\n"
         f"Party size: {party_text}\n\n"
         "WGU MSCS AIML Graduation Party\n"
-        "Saturday, January 9, 2027, 7:00-11:30 PM Eastern\n"
+        "Saturday, January 2, 2027, 7:00-11:30 PM Eastern\n"
         f"Location: {location}\n\n"
         "If you need to change your response, please use your invitation link.\n"
-        "I look forward to celebrating with you!\n"
+        "I look forward to celebrating with you!\n\n"
+        f"{NO_REPLY_NOTICE}\n"
     )
 
 
-def _send_confirmation(table, ssm, ses, token_hash, invited_party, submission, now):
-    now_epoch = int(now.timestamp())
-    email_status = _claim_email_slot(table, token_hash, now_epoch)
-    if email_status is False:
-        previous_status = invited_party.get("lastEmailStatus")
-        if previous_status == "sent":
-            return "recently_sent"
-        if previous_status == "failed":
-            return "failed"
-        return "pending"
-    if email_status is None:
-        return "not_confirmed"
-
+def _send_confirmation(
+    table, ssm, ses, token_hash, invited_party, submission, now, force=False
+):
     recipient = invited_party.get("email") or invited_party.get("invitationEmail")
+    if invited_party.get("emailVerified") is not True or not isinstance(recipient, str):
+        return "verification_required"
+
+    now_epoch = int(now.timestamp())
+    if not force:
+        email_status = _claim_email_slot(table, token_hash, now_epoch)
+        if email_status is False:
+            previous_status = invited_party.get("lastEmailStatus")
+            if previous_status == "sent":
+                return "recently_sent"
+            if previous_status == "failed":
+                return "failed"
+            return "pending"
+        if email_status is None:
+            return "not_confirmed"
+
     try:
         location, _ = _resolve_location(ssm, now)
         ses.send_email(
@@ -568,7 +621,7 @@ def _send_confirmation(table, ssm, ses, token_hash, invited_party, submission, n
     else:
         email_status = "sent"
 
-    _set_email_status(table, token_hash, email_status)
+    _set_email_status(table, token_hash, email_status, now_epoch)
     return email_status
 
 
@@ -578,9 +631,6 @@ def _save_rsvp(
     try:
         expires_at = int(invited_party["expiresAt"])
         rsvp_id = invited_party["rsvpId"]
-        current_email = _clean_email(
-            invited_party.get("email") or invited_party["invitationEmail"]
-        )
         if not isinstance(rsvp_id, str) or not RSVP_ID_PATTERN.fullmatch(rsvp_id):
             raise ValueError("Invalid invitation record.")
         if int(now.timestamp()) >= expires_at:
@@ -626,6 +676,7 @@ def _save_rsvp(
             "rsvpId": rsvp_id,
             "confirmationEmail": confirmation_email,
             "emailUpdate": email_update,
+            "emailVerified": invited_party.get("emailVerified") is True,
         },
     )
 
@@ -753,12 +804,14 @@ def _rsvp_view(party, now_epoch):
         "saved": "rsvpStatus" in party,
         "name": party.get("name", party.get("invitedName", "")),
         "email": party.get("email", party.get("invitationEmail", "")),
-        "emailVerified": party.get("emailVerified", True),
+        "emailVerified": party.get("emailVerified", False),
         "pendingEmail": party.get("pendingEmail", ""),
         "emailVerificationPending": verification_pending,
         "attendance": party.get("rsvpStatus", ""),
         "partySize": party.get("partySize", 1),
         "dietaryNotes": party.get("dietaryNotes", ""),
+        "musicRequestsOptIn": party.get("musicRequestsOptIn", False),
+        "musicRequests": party.get("musicRequests", []),
         "maxPartySize": party["maxPartySize"],
     }
 
@@ -811,7 +864,7 @@ def _update_rsvp(event, table, access_table, ssm, ses, now):
     )
 
 
-def _verify_email(event, table, access_table, now):
+def _verify_email(event, table, access_table, ssm, ses, now):
     try:
         payload = _parse_json_body(event)
     except InvalidRequest as error:
@@ -891,7 +944,41 @@ def _verify_email(event, table, access_table, now):
         return _response(503, {"error": "We couldn't verify this email right now. Please try again."})
 
     _delete_access_token(access_table, token_hash)
-    return _response(200, {"verified": True})
+    verified_party = {
+        **party,
+        "email": pending_email,
+        "emailLookup": _email_lookup(pending_email),
+        "emailVerified": True,
+    }
+    confirmation_email = "verification_required"
+    if (
+        isinstance(party.get("name"), str)
+        and party.get("rsvpStatus") in ("attending", "declined")
+        and isinstance(party.get("partySize"), int)
+        and not isinstance(party.get("partySize"), bool)
+    ):
+        try:
+            confirmation_email = _send_confirmation(
+                table,
+                ssm,
+                ses,
+                invite_token_hash,
+                verified_party,
+                {
+                    "name": party["name"],
+                    "attendance": party["rsvpStatus"],
+                    "partySize": party["partySize"],
+                },
+                now,
+                force=True,
+            )
+        except HANDLED_OPERATION_ERRORS as error:
+            logger.error("Verified RSVP confirmation failed (%s)", type(error).__name__)
+            confirmation_email = "failed"
+    return _response(
+        200,
+        {"verified": True, "confirmationEmail": confirmation_email},
+    )
 
 
 def _recovery_response():
@@ -1009,6 +1096,7 @@ def _request_recovery(event, table, access_table, ses, now):
                                 "graduation party RSVP. Each link expires in 30 minutes.\n\n"
                                 + "\n\n".join(links)
                                 + "\n\nIf you did not request these links, you can ignore this message."
+                                + f"\n\n{NO_REPLY_NOTICE}"
                             ),
                             "Charset": "UTF-8",
                         }
@@ -1043,9 +1131,9 @@ def handle_event(event, table=None, access_table=None, ssm=None, ses=None, now=N
             return _response(503, {"error": "The RSVP service is temporarily unavailable."})
         return _submit_rsvp(event, table, access_table, ssm, ses, current_time)
     if method == "POST" and path == "/rsvps/verify-email":
-        if table is None or access_table is None:
+        if table is None or access_table is None or ssm is None or ses is None:
             return _response(503, {"error": "Email verification is temporarily unavailable."})
-        return _verify_email(event, table, access_table, current_time)
+        return _verify_email(event, table, access_table, ssm, ses, current_time)
     if method == "POST" and path == "/rsvp-recovery":
         if table is None or access_table is None or ses is None:
             return _response(503, {"error": "Recovery is temporarily unavailable. Please try again later."})
@@ -1070,34 +1158,39 @@ def handle_event(event, table=None, access_table=None, ssm=None, ses=None, now=N
 
 
 def lambda_handler(event, context):
-    method, path = _route(event)
-    if method == "GET" and path == "/venue":
+    try:
+        method, path = _route(event)
+        if method == "GET" and path == "/venue":
+            import boto3
+
+            return handle_event(event, ssm=boto3.client("ssm"))
+
+        supported = (
+            (method == "POST" and path in ("/rsvps", "/rsvps/verify-email", "/rsvp-recovery"))
+            or (method in ("GET", "PUT") and path.startswith("/rsvps/"))
+        )
+        if not supported:
+            return handle_event(event)
+
         import boto3
 
-        return handle_event(event, ssm=boto3.client("ssm"))
-
-    supported = (
-        (method == "POST" and path in ("/rsvps", "/rsvps/verify-email", "/rsvp-recovery"))
-        or (method in ("GET", "PUT") and path.startswith("/rsvps/"))
-    )
-    if not supported:
-        return handle_event(event)
-
-    import boto3
-
-    dynamodb = boto3.resource("dynamodb")
-    table = dynamodb.Table(os.environ["RSVP_TABLE_NAME"])
-    access_table = dynamodb.Table(os.environ["ACCESS_TABLE_NAME"])
-    ssm = boto3.client("ssm") if method == "PUT" or path == "/rsvps" else None
-    ses = (
-        boto3.client("sesv2")
-        if (method == "PUT" or path in ("/rsvps", "/rsvp-recovery"))
-        else None
-    )
-    return handle_event(
-        event,
-        table=table,
-        access_table=access_table,
-        ssm=ssm,
-        ses=ses,
-    )
+        dynamodb = boto3.resource("dynamodb")
+        table = dynamodb.Table(os.environ["RSVP_TABLE_NAME"])
+        access_table = dynamodb.Table(os.environ["ACCESS_TABLE_NAME"])
+        needs_venue = method == "PUT" or path in ("/rsvps", "/rsvps/verify-email")
+        needs_email = (
+            method in ("PUT", "POST")
+            and path in ("/rsvps", "/rsvps/verify-email", "/rsvp-recovery")
+        )
+        ssm = boto3.client("ssm") if needs_venue else None
+        ses = boto3.client("sesv2") if needs_email else None
+        return handle_event(
+            event,
+            table=table,
+            access_table=access_table,
+            ssm=ssm,
+            ses=ses,
+        )
+    except HANDLED_OPERATION_ERRORS as error:
+        logger.error("Request processing failed (%s)", type(error).__name__)
+        return _response(503, {"error": "The RSVP service is temporarily unavailable. Please try again later."})

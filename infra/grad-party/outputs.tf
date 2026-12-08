@@ -9,6 +9,6 @@ output "rsvp_table_name" {
 }
 
 output "venue_parameter_name" {
-  description = "SSM SecureString parameter that must be created before full-address release."
+  description = "Terraform-managed SSM SecureString containing the full venue address."
   value       = var.venue_parameter_name
 }

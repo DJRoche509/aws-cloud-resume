@@ -69,6 +69,19 @@ class SeedInviteTests(unittest.TestCase):
         self.assertTrue(records[0]["emailVerified"])
         self.assertEqual(fragment["rsvpId"], [records[0]["rsvpId"]])
 
+    def test_guest_email_can_be_omitted_until_the_guest_submits_rsvp(self):
+        invitations = [{"name": "Guest Example", "maxPartySize": 2}]
+        records, private_links = seed_invites._make_items(
+            invitations,
+            "https://resume.jdroche.com/grad-party/",
+            1804550400,
+        )
+        self.assertNotIn("email", records[0])
+        self.assertNotIn("invitationEmail", records[0])
+        self.assertNotIn("emailLookup", records[0])
+        self.assertNotIn("email", private_links[0])
+        self.assertNotIn("emailVerified", records[0])
+
     def test_invitation_party_size_limit_is_one_through_six(self):
         invitations = [
             {"name": "Guest Example", "email": "guest@example.net", "maxPartySize": 6}
