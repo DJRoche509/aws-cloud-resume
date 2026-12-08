@@ -15,13 +15,28 @@ permissions, and optional external payments as separate concerns.
   visitor counter. Use a separate API, Lambda execution role, DynamoDB table,
   and Terraform state so the event backend can be removed without affecting
   the main site.
+- Keep one infrastructure-as-code source of truth for each AWS resource.
+  Extend the repository's existing Terraform approach instead of adding a
+  second tool such as CDK for the same deployment.
 - Expose only the routes required by the guest flow. `GET`/`PUT
   /rsvps/{rsvpId}` must require a high-entropy invitation or short-lived
   recovery bearer token; the RSVP ID is never authorization. Do not add
   unauthenticated guest-list reads, search, or public admin routes.
+- If an administrator UI is added later, use a managed identity provider,
+  MFA, and a distinct `/admin/*` authorization boundary; never store raw
+  passwords in the RSVP table. Record authorized guest actions rather than
+  calling token-based guest access a login.
 - Give the Lambda `GetItem`/`UpdateItem` on the RSVP table, `Query` only on
   its email-lookup index, and narrowly scoped access to a short-lived token
   table. Keep unrelated tables inaccessible.
+- When using SES with a verified domain, restrict Lambda sending to the
+  domain identity ARN and an exact `ses:FromAddress` condition. Manage domain
+  verification/DKIM DNS in Terraform; route bounce and complaint events to a
+  scoped SNS topic, and keep the monitored email subscription out of Terraform
+  state when it contains a personal address.
+- A verified SES domain authorizes outbound `From` addresses but does not
+  create an inbox. If using a no-reply sender, say so in every transactional
+  message; keep human invitation mail and SNS feedback notifications separate.
 - Use on-demand DynamoDB capacity and TTL for temporary event records, but
   also reject expired invitations in application code because TTL deletion
   is asynchronous.
@@ -35,18 +50,24 @@ permissions, and optional external payments as separate concerns.
 - Store only a cryptographic hash of the token as the DynamoDB partition key.
   Seed invitations through an authenticated private operator workflow; never
   put guest lists, tokens, or invite URLs in source control or static assets.
-- Bind each invite to a pre-seeded, verified email and party-size limit.
-  Permit an email change only after a short-lived, single-use verification
-  link is redeemed; send confirmations only to the currently verified email.
-  Party counts include the invitee and cannot exceed six or the invitation's
-  assigned maximum.
+- Bind each invite to a host-assigned party-size limit; host email is optional.
+  Let guests enter an email during RSVP and verify it through a short-lived,
+  single-use link before enabling email recovery or sending confirmations.
+  Keep replacement emails pending until verified. Party counts include the
+  invitee and cannot exceed six or the invitation's assigned maximum.
 - Generate a stable UUID per invitation and return it only to that guest.
-  Treat the UUID as a locator, not a credential. For lost links, use an
-  email-only recovery request with a generic response, per-email cooldown,
-  short-lived bearer link, and no last-name/phone lookup.
+  Treat the UUID as a locator, not a credential. For lost links after RSVP
+  email verification, use a generic email recovery request with per-email
+  cooldown and a short-lived bearer link; email is a destination, not
+  authorization. If a guest loses the invite before verifying an email, the
+  host must reissue it. Do not use last-name/phone lookup.
 - Validate body size, field lengths, enum values, party-size bounds, and
   expiry on the server. Use conditional updates so a missing/deleted
   invitation cannot be recreated through the public endpoint.
+- Optional structured guest requests (such as music) should have a small
+  server-enforced item limit, validate every required field, and live on the
+  guest's existing RSVP record. Return them only through that guest's
+  token-authorized RSVP read; do not add a public list/search endpoint.
 - Rate-limit the API and confirmation emails per invite. Save the RSVP
   independently of email delivery and make the UI distinguish “saved” from
   “confirmation email not delivered.”
@@ -87,19 +108,30 @@ permissions, and optional external payments as separate concerns.
   workflow own that prefix.
 - Inventory the current bucket, CloudFront origin/distribution, path rewrite,
   DNS, and certificate before changing hosting configuration. Never assume
-  that checked-in Terraform owns the live distribution.
+  that checked-in Terraform owns the live distribution. A CloudFront Function
+  can be declared separately, but its association is part of the distribution
+  configuration; update the distribution's existing IaC owner or carefully
+  import and review the whole distribution before managing that association
+  from Terraform.
 
 ## Validation and teardown
 
 - Test invalid tokens, expired tokens, input limits, party-size limits,
-  authenticated RSVP reads/updates, email verification, generic/rate-limited
-  recovery, email failures/cooldown, venue release before and after its
-  threshold, and the absence of unauthenticated guest reads.
+  optional request item count/completeness, authenticated RSVP reads/updates,
+  email verification, generic/rate-limited recovery, email failures/cooldown,
+  venue release before and after its threshold, and the absence of
+  unauthenticated guest reads.
 - Review the Terraform plan for unrelated changes before apply. Deploy only
   after SES identity/sending access and the exact hosting route are confirmed.
+- Do not request SES production access until a monitored bounce/complaint
+  feedback path is active; sandbox identities can send only to verified
+  recipients.
 - Set a dated retention target. Remove or verify expiration of the table,
   SSM parameter, Lambda, API, log groups, workflow, and page assets after the
   event; do not rely on DynamoDB TTL alone for exact-time deletion.
+- Keep operator audit events separate from guest RSVP data and operational
+  logs. Restrict access, retain only the actor/action/RSVP/time fields needed,
+  and set an explicit deletion date.
 
 ## Repository reference
 

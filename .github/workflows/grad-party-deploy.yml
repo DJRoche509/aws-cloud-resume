@@ -56,4 +56,4 @@ jobs:
             --only-show-errors
           aws cloudfront create-invalidation \
             --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID" \
-            --paths "/grad-party/*"
+            --paths "/grad-party" "/grad-party/*"
