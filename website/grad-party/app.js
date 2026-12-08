@@ -10,25 +10,70 @@
     const attendance = document.getElementById("attendance");
     const partySizeField = document.getElementById("party-size-field");
     const partySize = document.getElementById("party-size");
+    const musicRequestsOptIn = document.getElementById("music-requests-opt-in");
+    const musicRequestFields = document.getElementById("music-request-fields");
+    const musicRequestList = document.getElementById("music-request-list");
+    const addMusicRequestButton = document.getElementById("add-music-request");
     const submitButton = document.getElementById("submit-rsvp");
     const recoveryForm = document.getElementById("recovery-form");
     const recoveryEmail = document.getElementById("recovery-email");
     const recoveryButton = document.getElementById("submit-recovery");
     const recoveryStatus = document.getElementById("recovery-status");
-    const recoverySection = document.getElementById("recovery-section");
+    const pageViews = Array.from(document.querySelectorAll(".page-view"));
+    const pageViewIds = new Set(pageViews.map((view) => view.id));
     const apiBaseUrl = getApiBaseUrl(config.apiBaseUrl);
-    const fragment = new URLSearchParams(window.location.hash.slice(1));
+    const initialHash = window.location.hash.slice(1);
+    const fragment = new URLSearchParams(initialHash);
     const inviteToken = fragment.get("invite") || "";
     const accessToken = fragment.get("access") || "";
     const verificationToken = fragment.get("verify-email") || "";
     let rsvpId = fragment.get("rsvpId") || "";
-    if (window.location.hash) {
+    let nextMusicRequestId = 0;
+    const MAX_MUSIC_REQUESTS = 3;
+    const MAX_SONG_NAME_LENGTH = 150;
+    const MAX_ARTIST_NAME_LENGTH = 120;
+    const hasCredentialFragment = Boolean(inviteToken || accessToken || verificationToken);
+    if (hasCredentialFragment) {
         window.history.replaceState(
             null,
             document.title,
             `${window.location.pathname}${window.location.search}`
         );
     }
+
+    function showPage(pageId, updateHistory = true) {
+        const target = pageViewIds.has(pageId) ? pageId : "home-view";
+        for (const view of pageViews) {
+            view.hidden = view.id !== target;
+        }
+        if (updateHistory && window.location.hash !== `#${target}`) {
+            window.history.pushState({ pageId: target }, "", `#${target}`);
+        }
+        window.scrollTo({ top: 0, behavior: "auto" });
+        const heading = document.querySelector(`#${target} h1, #${target} h2`);
+        heading?.focus({ preventScroll: true });
+    }
+
+    function pageFromHash() {
+        const pageId = window.location.hash.slice(1);
+        return pageViewIds.has(pageId) ? pageId : "home-view";
+    }
+
+    document.addEventListener("click", (event) => {
+        const link = event.target.closest("[data-page-link]");
+        if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey ||
+            event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+        }
+        const pageId = link.getAttribute("href")?.slice(1);
+        if (!pageId || !pageViewIds.has(pageId)) {
+            return;
+        }
+        event.preventDefault();
+        showPage(pageId);
+    });
+
+    window.addEventListener("popstate", () => showPage(pageFromHash(), false));
 
     function getApiBaseUrl(value) {
         if (typeof value !== "string" || !value.trim()) {
@@ -61,6 +106,143 @@
         } else {
             delete element.dataset.state;
         }
+    }
+
+    function validateRsvpForm() {
+        const name = document.getElementById("guest-name");
+        const email = document.getElementById("guest-email");
+        const selectedAttendance = attendance.value;
+        const count = partySize.valueAsNumber;
+        name.setCustomValidity(name.value.trim() ? "" : "Enter your name.");
+        email.value = email.value.trim();
+        partySize.setCustomValidity(
+            selectedAttendance !== "attending" ||
+            (Number.isInteger(count) && count >= Number(partySize.min) && count <= Number(partySize.max))
+                ? ""
+                : `Enter a whole number from ${partySize.min} to ${partySize.max}.`
+        );
+        const wantsMusicRequests = musicRequestsOptIn.value === "yes";
+        const musicRows = Array.from(musicRequestList.children);
+        musicRequestsOptIn.setCustomValidity(
+            wantsMusicRequests && musicRows.length === 0
+                ? "Add at least one complete song request or choose No."
+                : ""
+        );
+        for (const row of musicRows) {
+            const songName = row.querySelector("[data-song-name]");
+            const artist = row.querySelector("[data-song-artist]");
+            songName.value = songName.value.trim();
+            artist.value = artist.value.trim();
+            songName.setCustomValidity(
+                !wantsMusicRequests || songName.value
+                    ? ""
+                    : "Enter the song name or cancel this request."
+            );
+            artist.setCustomValidity(
+                !wantsMusicRequests || artist.value
+                    ? ""
+                    : "Enter the artist or cancel this request."
+            );
+        }
+        return form.reportValidity();
+    }
+
+    function addMusicRequest(request = {}) {
+        if (musicRequestList.children.length >= MAX_MUSIC_REQUESTS) {
+            return;
+        }
+        const rowNumber = ++nextMusicRequestId;
+        const row = document.createElement("div");
+        row.className = "music-request-row";
+
+        const inputs = document.createElement("div");
+        inputs.className = "music-request-inputs";
+
+        const songNameId = `music-song-name-${rowNumber}`;
+        const songNameLabel = document.createElement("label");
+        songNameLabel.htmlFor = songNameId;
+        songNameLabel.textContent = "Song name";
+        const songNameInput = document.createElement("input");
+        songNameInput.id = songNameId;
+        songNameInput.type = "text";
+        songNameInput.maxLength = MAX_SONG_NAME_LENGTH;
+        songNameInput.autocomplete = "off";
+        songNameInput.required = true;
+        songNameInput.dataset.songName = "";
+        songNameInput.value = typeof request.songName === "string" ? request.songName : "";
+
+        const artistId = `music-song-artist-${rowNumber}`;
+        const artistLabel = document.createElement("label");
+        artistLabel.htmlFor = artistId;
+        artistLabel.textContent = "By artist";
+        const artistInput = document.createElement("input");
+        artistInput.id = artistId;
+        artistInput.type = "text";
+        artistInput.maxLength = MAX_ARTIST_NAME_LENGTH;
+        artistInput.autocomplete = "off";
+        artistInput.required = true;
+        artistInput.dataset.songArtist = "";
+        artistInput.value = typeof request.artist === "string" ? request.artist : "";
+
+        inputs.append(songNameLabel, songNameInput, artistLabel, artistInput);
+
+        const cancelButton = document.createElement("button");
+        cancelButton.className = "music-request-cancel";
+        cancelButton.type = "button";
+        cancelButton.textContent = "Cancel";
+        cancelButton.setAttribute("aria-label", `Cancel song request ${rowNumber}`);
+        cancelButton.addEventListener("click", () => {
+            row.remove();
+            updateMusicRequestControls();
+        });
+
+        row.append(inputs, cancelButton);
+        musicRequestList.append(row);
+        updateMusicRequestControls();
+    }
+
+    function updateMusicRequestControls() {
+        const enabled = musicRequestsOptIn.value === "yes";
+        musicRequestFields.hidden = !enabled;
+        addMusicRequestButton.disabled =
+            !enabled || musicRequestList.children.length >= MAX_MUSIC_REQUESTS;
+        for (const input of musicRequestList.querySelectorAll("input")) {
+            input.disabled = !enabled;
+            input.required = enabled;
+        }
+        for (const button of musicRequestList.querySelectorAll("button")) {
+            button.disabled = !enabled;
+        }
+    }
+
+    function loadMusicRequests(enabled, requests) {
+        musicRequestList.replaceChildren();
+        const validRequests = Array.isArray(requests)
+            ? requests
+                .filter((request) =>
+                    request &&
+                    typeof request.songName === "string" &&
+                    typeof request.artist === "string"
+                )
+                .slice(0, MAX_MUSIC_REQUESTS)
+            : [];
+        musicRequestsOptIn.value = enabled && validRequests.length > 0 ? "yes" : "no";
+        if (musicRequestsOptIn.value === "yes") {
+            for (const request of validRequests) {
+                addMusicRequest(request);
+            }
+        }
+        updateMusicRequestControls();
+    }
+
+    function currentMusicRequests() {
+        if (musicRequestsOptIn.value !== "yes") {
+            return [];
+        }
+        return Array.from(musicRequestList.children, (row) => ({
+            songName: row.querySelector("[data-song-name]").value.trim(),
+            artist: row.querySelector("[data-song-artist]").value.trim()
+        }));
     }
 
     function updatePartySizeVisibility() {
@@ -105,7 +287,24 @@
     }
 
     async function loadRsvp() {
-        if (!apiBaseUrl || !rsvpId || (!inviteToken && !accessToken)) {
+        if (!inviteToken && !accessToken) {
+            return false;
+        }
+        if (!apiBaseUrl) {
+            setStatus(
+                inviteStatus,
+                "The secure RSVP service is not connected yet. Your invitation is valid, but replies will be available after the host finishes setup.",
+                "error"
+            );
+            return false;
+        }
+        if (!rsvpId) {
+            if (inviteToken) {
+                fieldset.disabled = false;
+                setStatus(inviteStatus, "Your invitation is ready. Complete and submit the form below.");
+                return true;
+            }
+            setStatus(inviteStatus, "This recovery link is incomplete. Please request a new one.", "error");
             return false;
         }
         try {
@@ -137,6 +336,10 @@
             partySize.max = String(Math.min(6, Number(result.maxPartySize) || 1));
             partySize.value = String(result.partySize || 1);
             document.getElementById("dietary-notes").value = result.dietaryNotes || "";
+            loadMusicRequests(
+                result.musicRequestsOptIn === true,
+                result.musicRequests
+            );
             fieldset.disabled = false;
             updatePartySizeVisibility();
             let loadedMessage = result.saved
@@ -156,7 +359,6 @@
             submitButton.textContent = result.saved ? "Update my RSVP" : "Send my RSVP";
             return true;
         } catch (error) {
-            recoverySection.hidden = false;
             setStatus(
                 inviteStatus,
                 error instanceof Error ? error.message : "We couldn't load your RSVP.",
@@ -167,6 +369,7 @@
     }
 
     async function verifyEmail() {
+        showPage("rsvp-view", false);
         if (!apiBaseUrl) {
             setStatus(inviteStatus, "Email verification is not available yet. Please try again later.", "error");
             return;
@@ -189,13 +392,22 @@
                         : "We couldn't verify this email. Please try again."
                 );
             }
+            const confirmation = {
+                sent: " Your RSVP confirmation has been emailed to you.",
+                recently_sent: " Your confirmation email was sent recently.",
+                pending: " Your RSVP confirmation is being processed.",
+                failed: "Your email is verified, but we couldn't send the RSVP confirmation. You can try updating your RSVP later.",
+                not_confirmed: "Your email is verified, but we couldn't confirm delivery of the RSVP email.",
+                verification_required: "Your address is verified."
+            }[result.confirmationEmail] || "Your address is verified.";
             setStatus(
                 inviteStatus,
-                "Your email is verified and will receive future RSVP confirmations. Return to your invitation link to review or update your RSVP.",
-                "success"
+                `${confirmation} You can now retrieve your saved RSVP using this email address.`,
+                result.confirmationEmail === "failed" || result.confirmationEmail === "not_confirmed"
+                    ? "error"
+                    : "success"
             );
         } catch (error) {
-            recoverySection.hidden = false;
             setStatus(
                 inviteStatus,
                 error instanceof Error ? error.message : "We couldn't verify this email.",
@@ -206,6 +418,7 @@
 
     async function requestRecovery(event) {
         event.preventDefault();
+        recoveryEmail.value = recoveryEmail.value.trim();
         if (!apiBaseUrl || !recoveryForm.reportValidity()) {
             if (!apiBaseUrl) {
                 setStatus(recoveryStatus, "Recovery is not available yet. Please try again later.", "error");
@@ -271,7 +484,7 @@
     function allowedQrImage(value) {
         if (
             typeof value !== "string" ||
-            !/^\.\/gift-qr\/[A-Za-z0-9._-]+\.(?:png|webp)$/i.test(value)
+            !/^\.\/gift-qr\/[A-Za-z0-9._-]+\.(?:png|jpe?g|webp)$/i.test(value)
         ) {
             return "";
         }
@@ -309,14 +522,6 @@
             recipient.textContent = option.recipient.trim();
             card.append(heading, recipient);
 
-            if (qrImage) {
-                const image = document.createElement("img");
-                image.className = "gift-qr";
-                image.src = qrImage;
-                image.alt = `Official ${option.platform} payment QR code for ${option.recipient.trim()}`;
-                image.loading = "lazy";
-                card.append(image);
-            }
             if (link) {
                 const anchor = document.createElement("a");
                 anchor.className = "gift-link";
@@ -325,6 +530,14 @@
                 anchor.rel = "noopener noreferrer";
                 anchor.textContent = `Open ${option.platform}`;
                 card.append(anchor);
+            }
+            if (qrImage) {
+                const image = document.createElement("img");
+                image.className = "gift-qr";
+                image.src = qrImage;
+                image.alt = `Official ${option.platform} payment QR code for ${option.recipient.trim()}`;
+                image.loading = "lazy";
+                card.append(image);
             }
             container.append(card);
             count += 1;
@@ -351,7 +564,7 @@
             );
             return;
         }
-        if (!form.reportValidity()) {
+        if (!validateRsvpForm()) {
             return;
         }
 
@@ -360,7 +573,9 @@
             email: document.getElementById("guest-email").value.trim(),
             attendance: attendance.value,
             partySize: attendance.value === "attending" ? Number(partySize.value) : 0,
-            dietaryNotes: document.getElementById("dietary-notes").value.trim()
+            dietaryNotes: document.getElementById("dietary-notes").value.trim(),
+            musicRequestsOptIn: musicRequestsOptIn.value === "yes",
+            musicRequests: currentMusicRequests()
         };
         const usingRecovery = !inviteToken && Boolean(accessToken);
         const url = usingRecovery
@@ -398,34 +613,40 @@
             const confirmationNote = {
                 sent: " We also sent an RSVP confirmation to your current verified email.",
                 recently_sent: " Your RSVP confirmation was sent recently; please check your inbox.",
-                pending: " The confirmation email is being processed; please check your inbox shortly."
+                pending: " The confirmation email is being processed; please check your inbox shortly.",
+                verification_required: " We'll send the RSVP confirmation after you verify this email address."
             }[result.confirmationEmail] ||
                 " We couldn't confirm delivery of the RSVP confirmation to your current verified email.";
+            const verifiedEmailState = result.emailVerified
+                ? "Your currently verified email remains active."
+                : "No email address is verified yet, so confirmations and recovery will work after you verify this one.";
             if (result.emailUpdate === "sent") {
                 setStatus(
                     inviteStatus,
-                    "Your RSVP is saved. We sent a verification link to the new email; future confirmations will go there after you verify it." +
+                    (result.emailVerified
+                        ? "Your RSVP is saved. We sent a verification link to the new email; future confirmations will go there after you verify it. Your current verified email remains active until then."
+                        : "Your RSVP is saved. We sent a verification link to your email address. Verify it to enable RSVP confirmations and email recovery.") +
                         confirmationNote,
                     "success"
                 );
             } else if (result.emailUpdate === "pending") {
                 setStatus(
                     inviteStatus,
-                    "Your RSVP is saved. Please use the verification link sent to your new email. Your current verified email remains active until then." +
+                    `Your RSVP is saved. Please use the verification link sent to your email. ${verifiedEmailState}` +
                         confirmationNote,
                     "success"
                 );
             } else if (result.emailUpdate === "rate_limited") {
                 setStatus(
                     inviteStatus,
-                    "Your RSVP is saved, but please wait before requesting another email change. Your current verified email remains active." +
+                    `Your RSVP is saved, but please wait before requesting another verification email. ${verifiedEmailState}` +
                         confirmationNote,
                     "success"
                 );
             } else if (result.emailUpdate === "failed") {
                 setStatus(
                     inviteStatus,
-                    "Your RSVP is saved, but we couldn't send the email verification link. Your current verified email remains active; please try again later." +
+                    `Your RSVP is saved, but we couldn't send the email verification link. ${verifiedEmailState} Please try again later.` +
                         confirmationNote,
                     "success"
                 );
@@ -454,6 +675,14 @@
                     "success"
                 );
             }
+            if (payload.musicRequestsOptIn) {
+                const count = payload.musicRequests.length;
+                setStatus(
+                    inviteStatus,
+                    `${inviteStatus.textContent} Saved ${count} song request${count === 1 ? "" : "s"} with your RSVP.`,
+                    "success"
+                );
+            }
             submitButton.textContent = "Update my RSVP";
         } catch (error) {
             setStatus(
@@ -467,28 +696,54 @@
     }
 
     attendance.addEventListener("change", updatePartySizeVisibility);
-    form.addEventListener("submit", submitRsvp);
-    recoveryForm.addEventListener("submit", requestRecovery);
+    musicRequestsOptIn.addEventListener("change", () => {
+        if (musicRequestsOptIn.value === "yes" && musicRequestList.children.length === 0) {
+            addMusicRequest();
+        } else if (musicRequestsOptIn.value === "no") {
+            musicRequestList.replaceChildren();
+        }
+        updateMusicRequestControls();
+    });
+    addMusicRequestButton.addEventListener("click", () => addMusicRequest());
+    form.addEventListener("submit", (event) => {
+        submitRsvp(event).catch(() => {
+            submitButton.disabled = false;
+            setStatus(inviteStatus, "We couldn't save your RSVP. Please try again.", "error");
+        });
+    });
+    recoveryForm.addEventListener("submit", (event) => {
+        requestRecovery(event).catch(() => {
+            recoveryButton.disabled = false;
+            setStatus(recoveryStatus, "Recovery is temporarily unavailable. Please try again later.", "error");
+        });
+    });
     renderGiftOptions();
     updatePartySizeVisibility();
 
-    recoverySection.hidden = Boolean(inviteToken || accessToken || verificationToken);
     if (verificationToken) {
+        showPage("rsvp-view", false);
         setStatus(inviteStatus, "Verifying your email…");
-        verifyEmail();
+        verifyEmail().catch(() => {
+            setStatus(inviteStatus, "We couldn't verify this email. Please try again.", "error");
+        });
     } else if (inviteToken || accessToken) {
-        if (rsvpId) {
-            loadRsvp();
-        } else if (inviteToken) {
-            fieldset.disabled = false;
-            setStatus(inviteStatus, "Your invitation link is ready. Please send your reply below.");
-        } else {
-            recoverySection.hidden = false;
-            setStatus(inviteStatus, "This recovery link is incomplete. Please request a new one.", "error");
-        }
+        showPage("rsvp-view", false);
+        loadRsvp().catch(() => {
+            setStatus(inviteStatus, "We couldn't load your RSVP. Please try again.", "error");
+        });
     } else {
-        setStatus(inviteStatus, "Open your personal invitation link or recover it by email.");
+        const requestedPage = pageFromHash();
+        showPage(requestedPage, false);
+        setStatus(
+            inviteStatus,
+            apiBaseUrl
+                ? "Open your personal invitation link to submit or update a reply. Retrieve a previously saved RSVP using its verified email."
+                : "The secure RSVP service is not connected yet. RSVP and recovery will be available after the host completes setup.",
+            apiBaseUrl ? "" : "error"
+        );
     }
 
-    loadVenue();
+    loadVenue().catch(() => {
+        setStatus(locationStatus, "We couldn't load the latest location details. Please check back soon.", "error");
+    });
 })();
