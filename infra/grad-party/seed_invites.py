@@ -9,6 +9,7 @@ import re
 import secrets
 import stat
 import sys
+import tempfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path

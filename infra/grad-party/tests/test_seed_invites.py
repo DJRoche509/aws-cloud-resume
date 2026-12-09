@@ -106,6 +106,17 @@ class SeedInviteTests(unittest.TestCase):
             folder.mkdir(mode=0o700)
             self.assertEqual(folder.stat().st_mode & 0o777, 0o700)
 
+    @unittest.skipUnless(os.name == "posix", "File permission mode is POSIX-specific.")
+    def test_write_manifest_creates_a_private_manifest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "private" / "invitations.json"
+            manifest = {"version": 2, "invitations": []}
+
+            seed_invites._write_manifest(path, manifest)
+
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8")), manifest)
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+
 
 if __name__ == "__main__":
     unittest.main()
