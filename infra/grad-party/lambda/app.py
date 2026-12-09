@@ -5,6 +5,7 @@ import os
 import re
 import secrets
 from datetime import datetime, timezone
+from decimal import Decimal
 
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
@@ -43,6 +44,14 @@ HANDLED_OPERATION_ERRORS = AWS_OPERATION_ERRORS + (
 )
 
 
+def _json_default(value):
+    if isinstance(value, Decimal):
+        if value != value.to_integral_value():
+            raise TypeError("Non-integral DynamoDB numbers are not supported in API responses.")
+        return int(value)
+    raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable.")
+
+
 class InvalidRequest(ValueError):
     pass
 
@@ -58,7 +67,12 @@ def _response(status_code, payload):
             ),
             "vary": "origin",
         },
-        "body": json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+        "body": json.dumps(
+            payload,
+            ensure_ascii=False,
+            separators=(",", ":"),
+            default=_json_default,
+        ),
     }
 
 

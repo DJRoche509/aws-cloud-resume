@@ -3,6 +3,7 @@ import sys
 import unittest
 from copy import deepcopy
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from unittest.mock import patch
@@ -252,6 +253,26 @@ class RsvpHandlerTests(unittest.TestCase):
         self.assertEqual(retrieved["statusCode"], 200)
         self.assertTrue(self.response_body(retrieved)["musicRequestsOptIn"])
         self.assertEqual(self.response_body(retrieved)["musicRequests"], requests)
+
+    def test_get_rsvp_serializes_dynamodb_decimal_values_as_json_integers(self):
+        self.table.item["maxPartySize"] = Decimal("3")
+        self.table.item["expiresAt"] = Decimal("1804550400")
+
+        response = app.handle_event(
+            {
+                "requestContext": {"http": {"method": "GET"}},
+                "rawPath": f"/rsvps/{self.item['rsvpId']}",
+                "headers": {"authorization": f"Bearer {self.token}"},
+            },
+            table=self.table,
+            access_table=self.access_table,
+            now=self.now,
+        )
+
+        body = self.response_body(response)
+        self.assertEqual(response["statusCode"], 200)
+        self.assertEqual(body["maxPartySize"], 3)
+        self.assertIsInstance(body["maxPartySize"], int)
 
     def test_choosing_no_music_requests_clears_previous_requests(self):
         self.table.item["musicRequestsOptIn"] = True
