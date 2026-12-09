@@ -105,6 +105,16 @@ main {
     text-align: center;
 }
 
+.personal-greeting {
+    max-width: 760px;
+    margin: 0 auto clamp(2.5rem, 5vw, 3.5rem);
+    color: var(--green);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1.2rem, 3vw, 1.5rem);
+    font-weight: 600;
+    text-align: left;
+}
+
 .eyebrow {
     margin: 0 0 0.85rem;
     color: var(--gold);
