@@ -5,8 +5,10 @@
     const form = document.getElementById("rsvp-form");
     const fieldset = document.getElementById("invite-fields");
     const inviteStatus = document.getElementById("invite-status");
+    const heroGreeting = document.getElementById("hero-greeting");
     const locationStatus = document.getElementById("location-status");
     const locationLabel = document.getElementById("event-location");
+    const locationDetail = document.getElementById("location-detail");
     const attendance = document.getElementById("attendance");
     const partySizeField = document.getElementById("party-size-field");
     const partySize = document.getElementById("party-size");
@@ -292,6 +294,7 @@
                 throw new Error("Venue response was incomplete.");
             }
             locationLabel.textContent = result.location;
+            locationDetail.hidden = result.fullAddressReleased === true;
             setStatus(locationStatus, "");
         } catch {
             setStatus(
@@ -346,6 +349,9 @@
 
             rsvpId = result.rsvpId;
             document.getElementById("guest-name").value = result.name || "";
+            if (inviteToken && typeof result.name === "string" && result.name.trim()) {
+                heroGreeting.textContent = `Welcome, ${result.name.trim().split(/\s+/)[0]}!`;
+            }
             document.getElementById("guest-email").value =
                 result.pendingEmail || result.email || "";
             attendance.value = result.attendance || "";
@@ -755,7 +761,12 @@
         verifyEmail().catch(() => {
             setStatus(inviteStatus, "We couldn't verify this email. Please try again.", "error");
         });
-    } else if (inviteToken || accessToken) {
+    } else if (inviteToken) {
+        showPage("home-view", false);
+        loadRsvp().catch(() => {
+            setStatus(inviteStatus, "We couldn't load your RSVP. Please try again.", "error");
+        });
+    } else if (accessToken) {
         showPage("rsvp-view", false);
         loadRsvp().catch(() => {
             setStatus(inviteStatus, "We couldn't load your RSVP. Please try again.", "error");

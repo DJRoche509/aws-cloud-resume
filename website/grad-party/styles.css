@@ -195,6 +195,12 @@ h1 em {
     font-size: 0.78rem;
 }
 
+.location-detail {
+    margin-top: 0.25rem;
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+
 .hero-note {
     margin: 1.35rem 0 0;
     color: var(--muted);
