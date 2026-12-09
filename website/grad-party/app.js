@@ -7,6 +7,7 @@
     const inviteStatus = document.getElementById("invite-status");
     const locationStatus = document.getElementById("location-status");
     const locationLabel = document.getElementById("event-location");
+    const locationDetail = document.getElementById("location-detail");
     const attendance = document.getElementById("attendance");
     const partySizeField = document.getElementById("party-size-field");
     const partySize = document.getElementById("party-size");
@@ -292,6 +293,7 @@
                 throw new Error("Venue response was incomplete.");
             }
             locationLabel.textContent = result.location;
+            locationDetail.hidden = result.fullAddressReleased === true;
             setStatus(locationStatus, "");
         } catch {
             setStatus(
