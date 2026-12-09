@@ -97,24 +97,26 @@
                             inputmode="numeric" required>
                     </div>
 
-                    <label for="dietary-notes">Dietary or accessibility notes <span>(optional)</span></label>
-                    <textarea id="dietary-notes" name="dietaryNotes" rows="3" maxlength="500"></textarea>
+                    <div id="attending-options" hidden>
+                        <label for="dietary-notes">Dietary or accessibility notes <span>(optional)</span></label>
+                        <textarea id="dietary-notes" name="dietaryNotes" rows="3" maxlength="500"></textarea>
 
-                    <label for="music-requests-opt-in">Would you like to request songs? <span>(optional)</span></label>
-                    <select id="music-requests-opt-in" name="musicRequestsOptIn">
-                        <option value="no" selected>No, thank you</option>
-                        <option value="yes">Yes, I'd love to</option>
-                    </select>
-                    <div id="music-request-fields" class="music-request-fields" hidden>
-                        <p id="music-request-help" class="field-note">
-                            Add up to three songs. Include both the song name and artist; cancel any request you change
-                            your mind about.
-                        </p>
-                        <div id="music-request-list" class="music-request-list"></div>
-                        <button id="add-music-request" class="button button-secondary add-music-request" type="button"
-                            aria-label="Add another song request">
-                            + Add another song
-                        </button>
+                        <label for="music-requests-opt-in">Would you like to request songs? <span>(optional)</span></label>
+                        <select id="music-requests-opt-in" name="musicRequestsOptIn">
+                            <option value="no" selected>No, thank you</option>
+                            <option value="yes">Yes, I'd love to</option>
+                        </select>
+                        <div id="music-request-fields" class="music-request-fields" hidden>
+                            <p id="music-request-help" class="field-note">
+                                Add up to three songs. Include both the song name and artist; cancel any request you change
+                                your mind about.
+                            </p>
+                            <div id="music-request-list" class="music-request-list"></div>
+                            <button id="add-music-request" class="button button-secondary add-music-request"
+                                type="button" aria-label="Add another song request">
+                                + Add another song
+                            </button>
+                        </div>
                     </div>
 
                     <p class="privacy-note">

@@ -262,6 +262,15 @@ fieldset:disabled {
     opacity: 0.65;
 }
 
+#attending-options {
+    display: grid;
+    gap: 0.65rem;
+}
+
+#attending-options[hidden] {
+    display: none;
+}
+
 .field-note {
     margin: -0.25rem 0 0.35rem;
     color: var(--muted);

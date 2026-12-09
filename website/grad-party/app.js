@@ -10,6 +10,7 @@
     const attendance = document.getElementById("attendance");
     const partySizeField = document.getElementById("party-size-field");
     const partySize = document.getElementById("party-size");
+    const attendingOptions = document.getElementById("attending-options");
     const musicRequestsOptIn = document.getElementById("music-requests-opt-in");
     const musicRequestFields = document.getElementById("music-request-fields");
     const musicRequestList = document.getElementById("music-request-list");
@@ -121,7 +122,8 @@
                 ? ""
                 : `Enter a whole number from ${partySize.min} to ${partySize.max}.`
         );
-        const wantsMusicRequests = musicRequestsOptIn.value === "yes";
+        const wantsMusicRequests =
+            attendance.value === "attending" && musicRequestsOptIn.value === "yes";
         const musicRows = Array.from(musicRequestList.children);
         musicRequestsOptIn.setCustomValidity(
             wantsMusicRequests && musicRows.length === 0
@@ -202,8 +204,10 @@
     }
 
     function updateMusicRequestControls() {
-        const enabled = musicRequestsOptIn.value === "yes";
+        const attending = attendance.value === "attending";
+        const enabled = attending && musicRequestsOptIn.value === "yes";
         musicRequestFields.hidden = !enabled;
+        musicRequestsOptIn.disabled = !attending;
         addMusicRequestButton.disabled =
             !enabled || musicRequestList.children.length >= MAX_MUSIC_REQUESTS;
         for (const input of musicRequestList.querySelectorAll("input")) {
@@ -250,11 +254,23 @@
         partySizeField.hidden = !attending;
         partySize.required = attending;
         partySize.disabled = !attending;
+        attendingOptions.hidden = !attending;
+        for (const control of attendingOptions.querySelectorAll("textarea, select, input, button")) {
+            control.disabled = !attending;
+        }
+        updateMusicRequestControls();
         if (!attending) {
             partySize.value = "0";
         } else if (partySize.value === "0") {
             partySize.value = "1";
         }
+    }
+
+    function clearAttendingOptions() {
+        document.getElementById("dietary-notes").value = "";
+        musicRequestsOptIn.value = "no";
+        musicRequestList.replaceChildren();
+        updateMusicRequestControls();
     }
 
     async function loadVenue() {
@@ -576,9 +592,13 @@
             email: document.getElementById("guest-email").value.trim(),
             attendance: attendance.value,
             partySize: attendance.value === "attending" ? Number(partySize.value) : 0,
-            dietaryNotes: document.getElementById("dietary-notes").value.trim(),
-            musicRequestsOptIn: musicRequestsOptIn.value === "yes",
-            musicRequests: currentMusicRequests()
+            dietaryNotes: attendance.value === "attending"
+                ? document.getElementById("dietary-notes").value.trim()
+                : "",
+            musicRequestsOptIn:
+                attendance.value === "attending" && musicRequestsOptIn.value === "yes",
+            musicRequests:
+                attendance.value === "attending" ? currentMusicRequests() : []
         };
         const usingRecovery = !inviteToken && Boolean(accessToken);
         const url = usingRecovery
@@ -698,7 +718,13 @@
         }
     }
 
-    attendance.addEventListener("change", updatePartySizeVisibility);
+    attendance.addEventListener("change", () => {
+        const attending = attendance.value === "attending";
+        updatePartySizeVisibility();
+        if (!attending) {
+            clearAttendingOptions();
+        }
+    });
     musicRequestsOptIn.addEventListener("change", () => {
         if (musicRequestsOptIn.value === "yes" && musicRequestList.children.length === 0) {
             addMusicRequest();
