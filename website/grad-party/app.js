@@ -5,7 +5,7 @@
     const form = document.getElementById("rsvp-form");
     const fieldset = document.getElementById("invite-fields");
     const inviteStatus = document.getElementById("invite-status");
-    const heroGreeting = document.getElementById("hero-greeting");
+    const personalGreeting = document.getElementById("personal-greeting");
     const locationStatus = document.getElementById("location-status");
     const locationLabel = document.getElementById("event-location");
     const locationDetail = document.getElementById("location-detail");
@@ -120,7 +120,7 @@
         email.value = email.value.trim();
         partySize.setCustomValidity(
             selectedAttendance !== "attending" ||
-            (Number.isInteger(count) && count >= Number(partySize.min) && count <= Number(partySize.max))
+                (Number.isInteger(count) && count >= Number(partySize.min) && count <= Number(partySize.max))
                 ? ""
                 : `Enter a whole number from ${partySize.min} to ${partySize.max}.`
         );
@@ -350,7 +350,8 @@
             rsvpId = result.rsvpId;
             document.getElementById("guest-name").value = result.name || "";
             if (inviteToken && typeof result.name === "string" && result.name.trim()) {
-                heroGreeting.textContent = `Welcome, ${result.name.trim().split(/\s+/)[0]}!`;
+                personalGreeting.textContent = `Hi, ${result.name.trim().split(/\s+/)[0]}!`;
+                personalGreeting.hidden = false;
             }
             document.getElementById("guest-email").value =
                 result.pendingEmail || result.email || "";
@@ -366,7 +367,7 @@
             updatePartySizeVisibility();
             let loadedMessage = result.saved
                 ? "Your saved RSVP is ready to review or update."
-                : "Your invitation is ready. Please send your reply below.";
+                : "Your invitation is ready. Please send your reply below by December 23rd.";
             if (result.pendingEmail && result.emailVerificationPending) {
                 loadedMessage =
                     "Your RSVP is saved. Verify the new email using the link we sent; your current verified email remains active until then.";
@@ -655,28 +656,28 @@
                     (result.emailVerified
                         ? "Your RSVP is saved. We sent a verification link to the new email; future confirmations will go there after you verify it. Your current verified email remains active until then."
                         : "Your RSVP is saved. We sent a verification link to your email address. Verify it to enable RSVP confirmations and email recovery.") +
-                        confirmationNote,
+                    confirmationNote,
                     "success"
                 );
             } else if (result.emailUpdate === "pending") {
                 setStatus(
                     inviteStatus,
                     `Your RSVP is saved. Please use the verification link sent to your email. ${verifiedEmailState}` +
-                        confirmationNote,
+                    confirmationNote,
                     "success"
                 );
             } else if (result.emailUpdate === "rate_limited") {
                 setStatus(
                     inviteStatus,
                     `Your RSVP is saved, but please wait before requesting another verification email. ${verifiedEmailState}` +
-                        confirmationNote,
+                    confirmationNote,
                     "success"
                 );
             } else if (result.emailUpdate === "failed") {
                 setStatus(
                     inviteStatus,
                     `Your RSVP is saved, but we couldn't send the email verification link. ${verifiedEmailState} Please try again later.` +
-                        confirmationNote,
+                    confirmationNote,
                     "success"
                 );
             } else if (result.confirmationEmail === "sent") {
