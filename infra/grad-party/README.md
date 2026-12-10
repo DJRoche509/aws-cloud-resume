@@ -21,8 +21,12 @@ The API routes are:
 - `POST /rsvp-recovery` sends a rate-limited recovery link when the email
   matches a saved RSVP's verified, guest-supplied email. Its response does not
   reveal whether it matched.
-- `GET /venue` returns the public city until the release time, then reads the
-  full address from the exact SSM SecureString parameter.
+- `GET /venue` is public and always returns the city only, before and after the
+  release time. The full address is read from the exact SSM SecureString
+  parameter and returned only by the token-authenticated `GET /rsvps/{rsvpId}`
+  for a valid invitation or recovery token once the release time has passed.
+  Authorization is checked before the SSM parameter is read; invalid or
+  expired tokens never trigger that read.
 
 SES production access is now enabled in `us-east-2`, with the `jdroche.com`
 domain identity, DKIM, and monitored bounce/complaint SNS subscription ready.

@@ -275,9 +275,18 @@
         updateMusicRequestControls();
     }
 
+    let isInvitee = false;
+    let addressReleased = false;
+
+    function updateLocationDetail() {
+        // Show the "exact location will be shared…" note only to validated invitees,
+        // and only until the full address is released.
+        locationDetail.hidden = !(isInvitee && !addressReleased);
+    }
+
     async function loadVenue() {
         if (!apiBaseUrl) {
-            setStatus(locationStatus, "Full location details will be shared closer to the celebration.");
+            setStatus(locationStatus, "");
             return;
         }
         try {
@@ -293,8 +302,11 @@
             if (typeof result.location !== "string" || !result.location.trim()) {
                 throw new Error("Venue response was incomplete.");
             }
-            locationLabel.textContent = result.location;
-            locationDetail.hidden = result.fullAddressReleased === true;
+            // Public endpoint: city only. Don't overwrite an invitee's full address
+            // if the authenticated RSVP request finished first.
+            if (!isInvitee) {
+                locationLabel.textContent = result.location;
+            }
             setStatus(locationStatus, "");
         } catch {
             setStatus(
@@ -348,6 +360,12 @@
             }
 
             rsvpId = result.rsvpId;
+            isInvitee = true; // the API accepted the invitation/recovery token
+            addressReleased = result.fullAddressReleased === true;
+            if (typeof result.location === "string" && result.location.trim()) {
+                locationLabel.textContent = result.location;
+            }
+            updateLocationDetail();
             document.getElementById("guest-name").value = result.name || "";
             if (inviteToken && typeof result.name === "string" && result.name.trim()) {
                 personalGreeting.textContent = `Hi, ${result.name.trim().split(/\s+/)[0]}!`;
