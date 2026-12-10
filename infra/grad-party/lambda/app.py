@@ -262,19 +262,29 @@ def _resolve_location(ssm, now):
     return value.strip(), True
 
 
-def _venue_response(ssm, now):
-    try:
-        location, released = _resolve_location(ssm, now)
-    except AWS_OPERATION_ERRORS as error:
-        logger.error("Venue lookup failed (%s)", _error_code(error))
-        return _response(503, {"error": "Venue details are temporarily unavailable."})
-    except RuntimeError as error:
-        logger.error("Venue configuration error (%s)", type(error).__name__)
-        return _response(503, {"error": "Venue details are temporarily unavailable."})
+def _pre_release_location():
+    return os.environ.get("VENUE_PRE_RELEASE", "North Bethesda, MD")
+
+
+def _venue_response():
+    # Public endpoint: always the city only, before and after the release time.
+    # The full address is returned only to authenticated invitees (see _get_rsvp).
     return _response(
         200,
-        {"location": location, "fullAddressReleased": released},
+        {"location": _pre_release_location(), "fullAddressReleased": False},
     )
+
+
+def _invitee_venue(ssm, now):
+    if ssm is None:
+        return _pre_release_location(), False
+    try:
+        return _resolve_location(ssm, now)
+    except AWS_OPERATION_ERRORS as error:
+        logger.error("Invitee venue lookup failed (%s)", _error_code(error))
+    except RuntimeError as error:
+        logger.error("Invitee venue configuration error (%s)", type(error).__name__)
+    return _pre_release_location(), False
 
 
 def _persist_rsvp(table, token_hash, submission, now_epoch, expires_at):
@@ -830,7 +840,7 @@ def _rsvp_view(party, now_epoch):
     }
 
 
-def _get_rsvp(event, table, access_table, now):
+def _get_rsvp(event, table, access_table, now, ssm=None):
     path = _route(event)[1]
     rsvp_id = path.removeprefix("/rsvps/")
     party, status = _authorized_party(
@@ -844,7 +854,9 @@ def _get_rsvp(event, table, access_table, now):
         return _response(503, {"error": "We couldn't load your RSVP. Please try again later."})
     if party is None:
         return _response(404, {"error": "This RSVP link is invalid or has expired."})
-    return _response(200, _rsvp_view(party, int(now.timestamp())))
+    view = _rsvp_view(party, int(now.timestamp()))
+    view["location"], view["fullAddressReleased"] = _invitee_venue(ssm, now)
+    return _response(200, view)
 
 
 def _update_rsvp(event, table, access_table, ssm, ses, now):
@@ -1137,9 +1149,7 @@ def handle_event(event, table=None, access_table=None, ssm=None, ses=None, now=N
     current_time = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
 
     if method == "GET" and path == "/venue":
-        if ssm is None:
-            return _response(503, {"error": "Venue details are temporarily unavailable."})
-        return _venue_response(ssm, current_time)
+        return _venue_response()
     if method == "POST" and path == "/rsvps":
         if table is None or ssm is None or ses is None:
             return _response(503, {"error": "The RSVP service is temporarily unavailable."})
@@ -1157,7 +1167,7 @@ def handle_event(event, table=None, access_table=None, ssm=None, ses=None, now=N
             return _response(503, {"error": "RSVP details are temporarily unavailable."})
         if not RSVP_ID_PATTERN.fullmatch(path.removeprefix("/rsvps/")):
             return _response(404, {"error": "Not found."})
-        return _get_rsvp(event, table, access_table, current_time)
+        return _get_rsvp(event, table, access_table, current_time, ssm)
     if method == "PUT" and path.startswith("/rsvps/"):
         if table is None or access_table is None or ssm is None or ses is None:
             return _response(503, {"error": "The RSVP service is temporarily unavailable."})
@@ -1175,9 +1185,7 @@ def lambda_handler(event, context):
     try:
         method, path = _route(event)
         if method == "GET" and path == "/venue":
-            import boto3
-
-            return handle_event(event, ssm=boto3.client("ssm"))
+            return handle_event(event)
 
         supported = (
             (method == "POST" and path in ("/rsvps", "/rsvps/verify-email", "/rsvp-recovery"))
@@ -1191,7 +1199,9 @@ def lambda_handler(event, context):
         dynamodb = boto3.resource("dynamodb")
         table = dynamodb.Table(os.environ["RSVP_TABLE_NAME"])
         access_table = dynamodb.Table(os.environ["ACCESS_TABLE_NAME"])
-        needs_venue = method == "PUT" or path in ("/rsvps", "/rsvps/verify-email")
+        needs_venue = (
+            method in ("PUT", "GET") and path.startswith("/rsvps/")
+        ) or path in ("/rsvps", "/rsvps/verify-email")
         needs_email = (
             method in ("PUT", "POST")
             and path in ("/rsvps", "/rsvps/verify-email", "/rsvp-recovery")
