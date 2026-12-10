@@ -485,9 +485,34 @@ class RsvpHandlerTests(unittest.TestCase):
         self.assertEqual(body["confirmationEmail"], "failed")
         self.assertEqual(self.table.item["rsvpStatus"], "attending")
 
-    def test_venue_remains_city_only_before_release(self):
+    def venue_request(self):
+        return {"requestContext": {"http": {"method": "GET"}}, "rawPath": "/venue"}
+
+    def rsvp_get(self, token=None):
+        return {
+            "requestContext": {"http": {"method": "GET"}},
+            "rawPath": f"/rsvps/{self.item['rsvpId']}",
+            "headers": {"authorization": f"Bearer {token or self.token}"},
+        }
+
+    def test_public_venue_is_city_only_before_and_after_release(self):
+        for moment in (
+            self.now,
+            datetime(2027, 1, 1, 0, 0, 1, tzinfo=timezone.utc),
+        ):
+            response = app.handle_event(self.venue_request(), ssm=self.ssm, now=moment)
+            body = self.response_body(response)
+            self.assertEqual(response["statusCode"], 200)
+            self.assertEqual(body["location"], "North Bethesda, MD")
+            self.assertFalse(body["fullAddressReleased"])
+            self.assertEqual(response["headers"]["cache-control"], "no-store")
+        self.assertEqual(self.ssm.calls, 0)
+
+    def test_invitee_sees_city_only_before_release(self):
         response = app.handle_event(
-            {"requestContext": {"http": {"method": "GET"}}, "rawPath": "/venue"},
+            self.rsvp_get(),
+            table=self.table,
+            access_table=self.access_table,
             ssm=self.ssm,
             now=self.now,
         )
@@ -496,20 +521,54 @@ class RsvpHandlerTests(unittest.TestCase):
         self.assertEqual(body["location"], "North Bethesda, MD")
         self.assertFalse(body["fullAddressReleased"])
         self.assertEqual(self.ssm.calls, 0)
-        self.assertEqual(response["headers"]["cache-control"], "no-store")
 
-    def test_venue_reveals_full_address_only_after_release(self):
-        after_release = datetime(2027, 1, 1, 0, 0, 1, tzinfo=timezone.utc)
+    def test_invitee_sees_full_address_after_release(self):
         response = app.handle_event(
-            {"requestContext": {"http": {"method": "GET"}}, "rawPath": "/venue"},
+            self.rsvp_get(),
+            table=self.table,
+            access_table=self.access_table,
             ssm=self.ssm,
-            now=after_release,
+            now=datetime(2027, 1, 1, 0, 0, 1, tzinfo=timezone.utc),
         )
         body = self.response_body(response)
         self.assertEqual(response["statusCode"], 200)
         self.assertEqual(body["location"], self.ssm.value)
         self.assertTrue(body["fullAddressReleased"])
         self.assertEqual(self.ssm.calls, 1)
+
+    def test_recovery_invitee_sees_full_address_after_release(self):
+        release_time = datetime(2027, 1, 1, 0, 0, 1, tzinfo=timezone.utc)
+        access_token, _ = app._issue_access_token(
+            self.access_table,
+            self.token_hash,
+            self.item["rsvpId"],
+            "recovery",
+            int(release_time.timestamp()),
+        )
+        response = app.handle_event(
+            self.rsvp_get(token=access_token),
+            table=self.table,
+            access_table=self.access_table,
+            ssm=self.ssm,
+            now=release_time,
+        )
+        body = self.response_body(response)
+        self.assertEqual(response["statusCode"], 200)
+        self.assertEqual(body["location"], self.ssm.value)
+        self.assertTrue(body["fullAddressReleased"])
+        self.assertEqual(self.ssm.calls, 1)
+
+    def test_invalid_token_never_receives_full_address(self):
+        response = app.handle_event(
+            self.rsvp_get(token="B" * 43),
+            table=self.table,
+            access_table=self.access_table,
+            ssm=self.ssm,
+            now=datetime(2027, 1, 1, 0, 0, 1, tzinfo=timezone.utc),
+        )
+        self.assertEqual(response["statusCode"], 404)
+        self.assertNotIn(self.ssm.value, response["body"])
+        self.assertEqual(self.ssm.calls, 0)
 
     def test_no_public_rsvp_read_route(self):
         response = app.handle_event(
