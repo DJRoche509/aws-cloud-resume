@@ -28,6 +28,17 @@ The API routes are:
   Authorization is checked before the SSM parameter is read; invalid or
   expired tokens never trigger that read.
 
+### What each visitor sees
+
+| Visitor | Before release | After release |
+| --- | --- | --- |
+| General public | North Bethesda, MD | North Bethesda, MD |
+| Invitee with a valid invitation or recovery link | North Bethesda, MD, plus “Exact location will be shared two days before the celebration.” | Full address; no timing note |
+
+The page shows the timing note only after the RSVP API has accepted the
+invitee's token. Invalid or expired links receive no address and do not cause
+an SSM parameter read.
+
 SES production access is now enabled in `us-east-2`, with the `jdroche.com`
 domain identity, DKIM, and monitored bounce/complaint SNS subscription ready.
 The backend has been provisioned with `no-reply@jdroche.com`. Its verification,
