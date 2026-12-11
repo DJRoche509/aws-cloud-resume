@@ -495,6 +495,21 @@ class RsvpHandlerTests(unittest.TestCase):
             "headers": {"authorization": f"Bearer {token or self.token}"},
         }
 
+    def test_dynamodb_decimal_numbers_are_accepted_from_stored_invitations(self):
+        from decimal import Decimal
+
+        payload = {
+            "name": "Guest Example", "email": "guest@example.com",
+            "attendance": "attending", "partySize": 1, "dietaryNotes": "",
+            "musicRequestsOptIn": False, "musicRequests": [],
+        }
+        submission = app._validated_submission(payload, {"maxPartySize": Decimal("2")})
+        self.assertEqual(submission["partySize"], 1)
+        with self.assertRaises(app.InvalidRequest):
+            app._validated_submission({**payload, "partySize": 3}, {"maxPartySize": Decimal("2")})
+        self.assertEqual(app._db_int(Decimal("5")), 5)
+        self.assertEqual(app._db_int(Decimal("5.5")), Decimal("5.5"))
+
     def test_public_venue_is_city_only_before_and_after_release(self):
         for moment in (
             self.now,

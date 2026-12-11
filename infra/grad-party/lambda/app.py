@@ -52,6 +52,13 @@ def _json_default(value):
     raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable.")
 
 
+def _db_int(value):
+    """boto3's DynamoDB resource returns numbers as Decimal; treat whole ones as int."""
+    if isinstance(value, Decimal) and value == value.to_integral_value():
+        return int(value)
+    return value
+
+
 class InvalidRequest(ValueError):
     pass
 
@@ -175,7 +182,7 @@ def _validated_submission(payload, invited_party):
     if isinstance(party_size, bool) or not isinstance(party_size, int):
         raise InvalidRequest("Party size must be a whole number.")
 
-    maximum_party_size = invited_party.get("maxPartySize")
+    maximum_party_size = _db_int(invited_party.get("maxPartySize"))
     if (
         isinstance(maximum_party_size, bool)
         or not isinstance(maximum_party_size, int)
@@ -462,8 +469,8 @@ def _start_email_verification(
 
     if (
         pending_email == email
-        and isinstance(pending_expiry, int)
-        and pending_expiry > now_epoch
+        and isinstance(_db_int(pending_expiry), int)
+        and _db_int(pending_expiry) > now_epoch
     ):
         return "pending"
     if access_table is None:
@@ -980,8 +987,8 @@ def _verify_email(event, table, access_table, ssm, ses, now):
     if (
         isinstance(party.get("name"), str)
         and party.get("rsvpStatus") in ("attending", "declined")
-        and isinstance(party.get("partySize"), int)
-        and not isinstance(party.get("partySize"), bool)
+        and isinstance(_db_int(party.get("partySize")), int)
+        and not isinstance(_db_int(party.get("partySize")), bool)
     ):
         try:
             confirmation_email = _send_confirmation(
