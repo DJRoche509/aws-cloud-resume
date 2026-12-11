@@ -510,6 +510,12 @@ class RsvpHandlerTests(unittest.TestCase):
         self.assertEqual(app._db_int(Decimal("5")), 5)
         self.assertEqual(app._db_int(Decimal("5.5")), Decimal("5.5"))
 
+    def test_confirmation_email_points_to_recovery_and_never_contains_a_token(self):
+        text = app._confirmation_text("Guest", "attending", 2, "North Bethesda, MD")
+        self.assertIn("https://resume.jdroche.com/grad-party/#recovery-view", text)
+        self.assertNotIn("#invite=", text)
+        self.assertNotIn("#access=", text)
+
     def test_public_venue_is_city_only_before_and_after_release(self):
         for moment in (
             self.now,

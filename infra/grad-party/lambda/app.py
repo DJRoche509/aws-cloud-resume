@@ -592,7 +592,9 @@ def _confirmation_text(name, attendance, party_size, location):
         "WGU MSCS AIML Graduation Party\n"
         "Saturday, January 2, 2027, 7:00-11:30 PM Eastern\n"
         f"Location: {location}\n\n"
-        "If you need to change your response, please use your invitation link.\n"
+        "If you need to change your response, please use your personal invitation link.\n"
+        "Can't find it? Request a fresh secure link, sent to this verified email address:\n"
+        "https://resume.jdroche.com/grad-party/#recovery-view\n\n"
         "I look forward to celebrating with you!\n\n"
         f"{NO_REPLY_NOTICE}\n"
     )
