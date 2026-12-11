@@ -623,3 +623,47 @@ textarea {
         transition-duration: 0.01ms !important;
     }
 }
+
+.confirmation {
+    margin: 0 auto 1.5rem;
+    padding: 1.75rem 1.5rem;
+    max-width: 34rem;
+    text-align: center;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+.confirmation:focus {
+    outline: none;
+}
+
+.confirmation h3 {
+    margin: 0 0 1.25rem;
+    color: var(--green-dark);
+}
+
+.confirmation-summary {
+    display: grid;
+    gap: 0.9rem;
+    margin: 0 0 1.5rem;
+}
+
+.confirmation-summary dt {
+    color: var(--gold);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.confirmation-summary dd {
+    margin: 0.15rem 0 0;
+    color: var(--ink);
+}
+
+form[hidden],
+.confirmation[hidden],
+.confirmation-summary [hidden] {
+    display: none;
+}

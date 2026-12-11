@@ -18,6 +18,8 @@
     const musicRequestList = document.getElementById("music-request-list");
     const addMusicRequestButton = document.getElementById("add-music-request");
     const submitButton = document.getElementById("submit-rsvp");
+    const confirmation = document.getElementById("rsvp-confirmation");
+    const editRsvpButton = document.getElementById("edit-rsvp");
     const recoveryForm = document.getElementById("recovery-form");
     const recoveryEmail = document.getElementById("recovery-email");
     const recoveryButton = document.getElementById("submit-recovery");
@@ -278,6 +280,31 @@
     let isInvitee = false;
     let addressReleased = false;
 
+    function showConfirmation({ reply, size, songCount }) {
+        const attending = reply === "attending";
+        document.getElementById("confirmation-heading").textContent = attending
+            ? "See you there!"
+            : "Thank you for letting me know.";
+        document.getElementById("summary-reply").textContent = attending
+            ? "Joyfully, yes"
+            : "I’m sorry to miss it";
+        document.getElementById("summary-party-row").hidden = !attending;
+        document.getElementById("summary-party").textContent = String(size);
+        document.getElementById("summary-songs-row").hidden = !(attending && songCount > 0);
+        document.getElementById("summary-songs").textContent =
+            `${songCount} request${songCount === 1 ? "" : "s"}`;
+        form.hidden = true;
+        confirmation.hidden = false;
+        confirmation.focus();
+    }
+
+    function showForm() {
+        confirmation.hidden = true;
+        form.hidden = false;
+        setStatus(inviteStatus, "Update your reply below, then choose “Update my RSVP”.");
+        document.getElementById("guest-name").focus();
+    }
+
     function updateLocationDetail() {
         // Show the "exact location will be shared…" note only to validated invitees,
         // and only until the full address is released.
@@ -398,6 +425,15 @@
                 loadedMessage
             );
             submitButton.textContent = result.saved ? "Update my RSVP" : "Send my RSVP";
+            if (result.saved) {
+                showConfirmation({
+                    reply: result.attendance,
+                    size: Number(result.partySize) || 0,
+                    songCount: result.musicRequestsOptIn === true && Array.isArray(result.musicRequests)
+                        ? result.musicRequests.length
+                        : 0
+                });
+            }
             return true;
         } catch (error) {
             setStatus(
@@ -732,6 +768,11 @@
                 );
             }
             submitButton.textContent = "Update my RSVP";
+            showConfirmation({
+                reply: payload.attendance,
+                size: payload.partySize,
+                songCount: payload.musicRequestsOptIn ? payload.musicRequests.length : 0
+            });
         } catch (error) {
             setStatus(
                 inviteStatus,
@@ -759,6 +800,7 @@
         updateMusicRequestControls();
     });
     addMusicRequestButton.addEventListener("click", () => addMusicRequest());
+    editRsvpButton.addEventListener("click", showForm);
     form.addEventListener("submit", (event) => {
         submitRsvp(event).catch(() => {
             submitButton.disabled = false;

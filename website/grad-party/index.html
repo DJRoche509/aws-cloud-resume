@@ -76,6 +76,24 @@
                 <p>Your personal invitation link lets you securely send or update your reply.</p>
             </div>
             <p id="invite-status" class="notice" role="status" aria-live="polite"></p>
+            <div id="rsvp-confirmation" class="confirmation" tabindex="-1" hidden>
+                <h3 id="confirmation-heading">See you there!</h3>
+                <dl class="confirmation-summary">
+                    <div>
+                        <dt>Your reply</dt>
+                        <dd id="summary-reply"></dd>
+                    </div>
+                    <div id="summary-party-row">
+                        <dt>Party size</dt>
+                        <dd id="summary-party"></dd>
+                    </div>
+                    <div id="summary-songs-row">
+                        <dt>Song requests</dt>
+                        <dd id="summary-songs"></dd>
+                    </div>
+                </dl>
+                <button id="edit-rsvp" class="button button-secondary" type="button">Change my reply</button>
+            </div>
             <form id="rsvp-form" novalidate>
                 <fieldset id="invite-fields" disabled>
                     <legend class="sr-only">Your graduation party RSVP</legend>
