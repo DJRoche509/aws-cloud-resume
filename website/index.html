@@ -1,315 +1,348 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-        <!----------------------------CUSTOM STYLESHEET -------------------------->
-        <link rel="stylesheet" href="styles.css">
-        
-        <!--Add site icon image of Stylos over paper logo-->
-	    <link rel="icon" href="./images/logo_sig2.webp">
-        <!----------------------------CLOUDFARE STYLESHEET -------------------------->
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-        <!-- <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"> -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-        
-        <!---------------------------------------CUSTOM JS SCRIPT ------------------------------------>
-        <script src="https://smtpjs.com/v3/smtp.js"></script>
+    <!----------------------------CUSTOM STYLESHEET -------------------------->
+    <link rel="stylesheet" href="styles.css">
 
-        <title>Junior David Roche - Resume</title>
-    </head>
-    <body>
-        <header>
-            <h1>Junior David Roche</h1>
-            <h2 id="dynamic-text" ></h2>
-        </header>
-        
-        
-        <!---------------------------- TABS / NAVBAR -------------------------->
-        <div id="home">
-            <ul class="nav nav-tabs">
-                <li class="nav-item" id="resume-tab">
-                    <a class="nav-link active" aria-current="page" href="index.html">Resume</a>
-                </li>
-                <li class="nav-item" id="portfolio-tab">
-                    <a class="nav-link" href="#portfolio-section">Portfolio</a>
-                </li>
-                <li class="nav-item" id="contact-tab">
-                    <a class="nav-link" href="contactForm.html">Contact me</a>
-                </li>
-            </ul>
+    <!--Add site icon image of Stylos over paper logo-->
+    <link rel="icon" href="./images/grad_celebration.png"> //"./images/logo_sig2.webp"
+    <!----------------------------CLOUDFARE STYLESHEET -------------------------->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <!-- <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"> -->
+
+
+    <!---------------------------------------CUSTOM JS SCRIPT ------------------------------------>
+    <script src="https://smtpjs.com/v3/smtp.js"></script>
+
+    <title>Junior David Roche - Resume</title>
+</head>
+
+<body>
+    <header>
+        <h1>Junior David Roche</h1>
+        <h2 id="dynamic-text"></h2>
+    </header>
+
+
+    <!---------------------------- TABS / NAVBAR -------------------------->
+    <div id="home">
+        <ul class="nav nav-tabs">
+            <li class="nav-item" id="resume-tab">
+                <a class="nav-link active" aria-current="page" href="index.html">Resume</a>
+            </li>
+            <li class="nav-item" id="portfolio-tab">
+                <a class="nav-link" href="#portfolio-section">Portfolio</a>
+            </li>
+            <li class="nav-item" id="contact-tab">
+                <a class="nav-link" href="contactForm.html">Contact me</a>
+            </li>
+        </ul>
+    </div>
+
+    <!----------------------------RESUME CONTENT -------------------------->
+    <div id="resume-section" class="resume-section">
+
+        <!----------------------------VISITOR COUNT SECTION -------------------------->
+        <div class="visitor-count">
+            <h5>Total Visitors:</h5>
+            <h5><span id="visitor-count">Couldn't read views</span></h5>
         </div>
 
-        <!----------------------------RESUME CONTENT -------------------------->
-        <div id="resume-section" class="resume-section">
-            
-            <!----------------------------VISITOR COUNT SECTION -------------------------->
-            <div class="visitor-count">
-                <h5>Total Visitors:</h5>
-                <h5><span id="visitor-count">Couldn't read views</span></h5>
+        <!----------------------------CONTACT SECTION -------------------------->
+        <section class="contact">
+            <p> Minneapolis, MN 55430</p>
+            <p>Email : davjroche@gmail.com</p>
+            <p>Cell : (240) 606-6326</p>
+            <p><a href="https://www.linkedin.com/in/junior-david-roche/" target="_blank"><i
+                        class="fa fa-linkedin-square fa-2x"></i> &nbsp;LinkedIn</a></p>
+            <p><a href="https://github.com/DJRoche509" target="_blank"><i class="fa fa-github fa-2x"></i>
+                    &nbsp;GitHub</a></p>
+        </section>
+
+
+        <!-----------------------------SKILLS SECTION ------------------------->
+        <section class="skills">
+            <h3>TECHNOLOGIES / SKILLS</h3>
+            <div class="skills-list">
+                <div class="skill">
+                    <span class="skill-key">Languages:</span>
+                    <span class="skill-value"> Python, JavaScript, Java</span>
+                </div>
+                <div class="skill">
+                    <span class="skill-key">Frameworks & Libraries:</span>
+                    <span class="skill-value">Node.js, TypeScript, Flask, Spring/Spring Boot, Express, Sequelize,
+                        Hibernate, ThymeLeaf, Bootstrap</span>
+                </div>
+                <div class="skill">
+                    <span class="skill-key">Database & Industry Tools:</span>
+                    <span class="skill-value">MySQL, PostGreSQL, Git, GitHub, Jira</span>
+                </div>
+                <div class="skill">
+                    <span class="skill-key">Cloud Technologies & Services:</span>
+                    <span class="skill-value">AWS (Athena, EC2, ELB, CloudWatch, Lambda, S3), Azure</span>
+                </div>
+                <div class="skill">
+                    <span class="skill-key">DevOps Tools:</span>
+                    <span class="skill-value">Terraform, Jenkins, Kubernetes, Docker</span>
+                </div>
+                <div class="skill">
+                    <span class="skill-key">Other Tools:</span>
+                    <span class="skill-value">CSS, Tableau, Power BI</span>
+                </div>
             </div>
-            
-            <!----------------------------CONTACT SECTION -------------------------->
-            <section class="contact">
-                <p> Minneapolis, MN 55430</p>
-                <p>Email : davjroche@gmail.com</p>
-                <p>Cell : (240) 606-6326</p>
-                <p><a href="https://www.linkedin.com/in/junior-david-roche/" target="_blank"><i class="fa fa-linkedin-square fa-2x"></i> &nbsp;LinkedIn</a></p>
-                <p><a href="https://github.com/DJRoche509" target="_blank"><i class="fa fa-github fa-2x"></i> &nbsp;GitHub</a></p>
-            </section>
-            
+        </section>
 
-            <!-----------------------------SKILLS SECTION ------------------------->
-            <section class="skills">
-                <h3>TECHNOLOGIES / SKILLS</h3>
-                <div class="skills-list">
-                    <div class="skill">
-                        <span class="skill-key">Languages:</span>
-                        <span class="skill-value"> Python, JavaScript, Java</span>
-                    </div>
-                    <div class="skill">
-                        <span class="skill-key">Frameworks & Libraries:</span>
-                        <span class="skill-value">Node.js, TypeScript, Flask, Spring/Spring Boot, Express, Sequelize, Hibernate, ThymeLeaf, Bootstrap</span>
-                    </div>
-                    <div class="skill">
-                        <span class="skill-key">Database & Industry Tools:</span>
-                        <span class="skill-value">MySQL, PostGreSQL, Git, GitHub, Jira</span>
-                    </div>
-                    <div class="skill">
-                        <span class="skill-key">Cloud Technologies & Services:</span>
-                        <span class="skill-value">AWS (Athena, EC2, ELB, CloudWatch, Lambda, S3), Azure</span>
-                    </div>
-                    <div class="skill">
-                        <span class="skill-key">DevOps Tools:</span>
-                        <span class="skill-value">Terraform, Jenkins, Kubernetes, Docker</span>
-                    </div>
-                    <div class="skill">
-                        <span class="skill-key">Other Tools:</span>
-                        <span class="skill-value">CSS, Tableau, Power BI</span>
-                    </div>
-                </div>
-            </section>
-            
 
-            <!-------------------------EDUCATION + TRAINING SECTION ----------------------->
-            <section class="educations">
-                <h3>EDUCATION AND TRAINING</h3>
-                <div class="education-list">
-                    <div class="education">
-                        <span class="education-key"><span class="bold">Bachelor of Science, Computer Science | </span>Western Governors University, Salt Lake City, UT</span>
-                        <span class="education-value">July 2025</span>
-                    </div>
-                    <div class="education">
-                        <span class="education-key"><span class="bold">Nanodegree, AWS AI & ML Programming with Python |</span> Udacity Inc,</span>
-                        <span class="education-value"> October 2023</span>
-                    </div>
-                    <div class="education">
-                        <span class="education-key"><span class="bold">Software Engineering Fellowship &dash; Accelerated | </span>HackBright Academy, San Francisco, CA</span>
-                        <span class="education-value"> July 2023</span>
-                    </div>
-                    <div class="education">
-                        <span class="education-key"><span class="bold">Data Analytics Fellowship &dash; Accelerated |</span> FullStack Academy, New York, NY</span>
-                        <span class="education-value">October 2023</span>
-                    </div>
-                    <div class="education">
-                        <span class="education-key"><span class="bold"> Associates of Science, Computer Engineering |</span>  Montgomery College, Rockville, MD</span>
-                        <span class="education-value">Dec 2022</span>
-                    </div>
+        <!-------------------------EDUCATION + TRAINING SECTION ----------------------->
+        <section class="educations">
+            <h3>EDUCATION AND TRAINING</h3>
+            <div class="education-list">
+                <div class="education">
+                    <span class="education-key"><span class="bold">Bachelor of Science, Computer Science |
+                        </span>Western Governors University, Salt Lake City, UT</span>
+                    <span class="education-value">July 2025</span>
                 </div>
-            </section>
-            
-            
-            <!-------------------------PROFESSIONAL EXPERIENCE SECTION ----------------------->
-            <section class="experience">
-                <h3>PROFESSIONAL EXPERIENCE</h3>
-                <div class="job">
-                    <span class="job-title"><strong>Software Engineer Intern</strong></span>
-                    <div class="job-details">
-                        <span class="job-company">Liberty Mutual Insurance, Portsmouth, NH</span>
-                        <span class="job-dates">June 2024 &mdash; Present</span>
-                    </div>
-                    <ul>
-                        <li class="gap">Engineered full-stack solutions for internal applications using React, TypeScript, and Node.js</li>
-                        <li class="gap">Automated testing and deployment processes utilizing AWS Lambda and CI/CD practices, reducing bugs by 20% and improving deployment cycles by 40%</li>
-                        <li class="gap">Collaborated with cross-functional teams, adhering to Agile methodologies, to deliver high-quality 
-                            software solutions and streamline project workflows </li>
-                        <li class="gap">Demonstrated adaptability by quickly learning and incorporating new technologies such as TypeScript into existing systems, resulting in a 15% boost in system performance
-                            </li>
-                    </ul>
+                <div class="education">
+                    <span class="education-key"><span class="bold">Nanodegree, AWS AI & ML Programming with Python
+                            |</span> Udacity Inc,</span>
+                    <span class="education-value"> October 2023</span>
                 </div>
-                <div class="job">
-                    <span class="job-title"><strong>Technologist (DevOps Engineer)</strong></span>
-                    <div class="job-details">
-                        <span class="job-company">Strategio.Tech, Miami, FL</span>
-                        <span class="job-dates">October 2021 &mdash; March 2023</span>
-                    </div>
-                    <ul>
-                        <li class="gap">Enhanced infrastructure automation using Terraform and AWS EC2, improving deployment efficiency by 
-                            25% and reducing downtime by 15%</li>
-                        <li class="gap">Integrated CI/CD pipelines with Jenkins and Ansible, cutting deployment times by 30% and boosting 
-                            system reliability</li>
-                        <li class="gap">Monitored AWS services in real-time using CloudWatch</li>
-                    </ul>
+                <div class="education">
+                    <span class="education-key"><span class="bold">Software Engineering Fellowship &dash; Accelerated |
+                        </span>HackBright Academy, San Francisco, CA</span>
+                    <span class="education-value"> July 2023</span>
                 </div>
-                <div class="job">
-                    <span class="job-title"><strong>AWS Cloud Data Engineer (Intern)</strong></span>
-                    <div class="job-details">
-                        <span class="job-company">Belle Fleur Technologies, New York, NY</span>
-                        <span class="job-dates">July 2021 &mdash; October 2021</span>
-                    </div>
-                    <ul>
-                        <li class="gap">Implemented cloud solutions on AWS for data processing and analysis using services such as Athena,
-                            Kinesis, Glue, and QuickSight, improving data handling efficiency by 35%</li>
-                        <li class="gap">Utilized AWS services (Athena, Kinesis, Glue, QuickSight) for data processing and analysis</li>
-                        <li class="gap">Developed monitoring tools using AWS CloudWatch, ensuring the reliability and observability of systems in
-                            a production environment</li>
-                    </ul>
+                <div class="education">
+                    <span class="education-key"><span class="bold">Data Analytics Fellowship &dash; Accelerated |</span>
+                        FullStack Academy, New York, NY</span>
+                    <span class="education-value">October 2023</span>
                 </div>
-            </section>
+                <div class="education">
+                    <span class="education-key"><span class="bold"> Associates of Science, Computer Engineering |</span>
+                        Montgomery College, Rockville, MD</span>
+                    <span class="education-value">Dec 2022</span>
+                </div>
+            </div>
+        </section>
 
-            
-            
-            <!-------------------------EXTRACURRICULAR SECTION ----------------------->
-            <section class="experience">
-                <h3>EXTRACURRICULAR </h3>
-                <div class="curricular">
-                    <div class="curricular-title"><strong>J.P. Morgan Software Engineering Virtual Experience on Forage </strong></div>
-                    <span class="curricular-details">
-                        <span class="curricular-subject">                         
-                            <a href="https://github.com/DJRoche509/forage-jpmc-swe-task-3" target="_blank" title="Go to GitHub Repo">JPMC Frameworks & Stocks Viz</a>
-                        </span>                     
-                        <span class="curricular-dates">October 2023</span>
-                    </span>
-                    <ul>
-                        <li class="gap"> Optimized local development environment, reducing setup time by 30%</li>
-                        <li class="gap">Repaired web app functionality; revamped data visualization by 40% with a live graph using Perspective
-                            library</li>
-                        <li class="gap">
-                            Used JPMorgan Chase’s open-source library called Perspective to generate a live graph that displays 
-                            a data feed in a clear and visually appealing way for traders to monitor
-                        </li>
-                    </ul>
-                </div>
-                <div class="curricular">
-                    <div class="curricular-title"><strong>Student Engineer at HackBright Academy</strong></div>
-                    <span class="curricular-details">
-                        <span class="curricular-subject">
-                            <a href="https://github.com/DJRoche509/maBagnole-Rental" target="_blank">Ma Bagnole &mdash; Rental</a>
-                        </span>
-                        <span class="curricular-dates">July 2023</span>
-                    </span>
-                    <ul>
-                        <li class="gap">
-                            Developed a full-stack rental car web application using Node.js and 
-                            Sequelize for seamless communication with the PostGreSQL database
-                        </li>
-                        <li class="gap">Implemented RESTful APIs, enabling smooth user interactions and data retrieval</li>
-                        <li class="gap">Orchestrated deployment on AWS, leveraging EC2 for hosting, S3 for secure data storage, 
-                            and CloudWatch for monitoring</li>
-                        <li class="gap">
-                            Demonstrated expertise in application security principles, ensuring data integrity and 
-                            user privacy through secure coding practices
-                        </li>
-                    </ul>
-                </div>
-            </section>
 
-            
-            
-            
-            <!-------------------------CERTIFICATIONS SECTION ----------------------->
-            <section class="certs">  
-                <h3>CERTIFICATIONS </h3>
-                <p class="bottom_space gap">
-                    <strong>AWS Certified</strong> Cloud Practitioner ; &nbsp;Solutions Architect - Associate ; &nbsp;Developer - Associate ; &nbsp;DevOps Engineer – Professional
-                </p>
-                <p class="bottom_space gap">
-                    <strong>Microsoft Certified:</strong> Azure Fundamentals &nbsp;|&nbsp; <strong>PCEP Python </strong>&nbsp;|&nbsp; HTML
-                </p>
-                <p><a href="https://www.credly.com/users/junior-david-roche/badges" target="_blank">Click to view all digital badges</a> </p>
-                
-            </section>
-            
-            
-             <!-------------------------ACHIEVEMENTS/SCHOLARSHIPS SECTION ----------------------->
-            <section class="achievements" id="achievements">  
-                <h3>LEADERSHIPS & ACHIEVEMENTS </h3>
-                <ul class="interest-list">
-                    <li> <strong>AWS Alumni Advisor:</strong> Lead All Builders Welcome Grant participants at the AWS re:Invent 2024 in Las Vegas, providing mentorship and guidance </li>
-                    <li> <strong>All Builders Welcome Grant recipient</strong> for AWS reInvent 2023, November 2023 </li>   
-                    <li> <strong>Recipient of the "AI & ML Programming with Python" scholarship,</strong> sponsored by Amazon Web Services (AWS) </li>   
-                </ul>                
-            </section>
-
-            
-            <!-------------------------INTERESTS SECTION ----------------------->
-            <section class="interests">
-                <h3>ACTIVITIES / INTERESTS </h3>
-                <ul class="interest-list">
-                    <li> Enjoy indoor/outdoor ping pong games</li>
-                    <li> Passion for exploring various cultures through national travel</li>
-                    <li> Enthusiastic about machine learning and actively participating in machine learning activities</li>
-                    <li> Enjoy engaging in carpentry projects, including kitchen remodeling and backyard improvements</li>
+        <!-------------------------PROFESSIONAL EXPERIENCE SECTION ----------------------->
+        <section class="experience">
+            <h3>PROFESSIONAL EXPERIENCE</h3>
+            <div class="job">
+                <span class="job-title"><strong>Software Engineer Intern</strong></span>
+                <div class="job-details">
+                    <span class="job-company">Liberty Mutual Insurance, Portsmouth, NH</span>
+                    <span class="job-dates">June 2024 &mdash; Present</span>
+                </div>
+                <ul>
+                    <li class="gap">Engineered full-stack solutions for internal applications using React, TypeScript,
+                        and Node.js</li>
+                    <li class="gap">Automated testing and deployment processes utilizing AWS Lambda and CI/CD practices,
+                        reducing bugs by 20% and improving deployment cycles by 40%</li>
+                    <li class="gap">Collaborated with cross-functional teams, adhering to Agile methodologies, to
+                        deliver high-quality
+                        software solutions and streamline project workflows </li>
+                    <li class="gap">Demonstrated adaptability by quickly learning and incorporating new technologies
+                        such as TypeScript into existing systems, resulting in a 15% boost in system performance
+                    </li>
                 </ul>
-            </section>
-            
-        </div>
-
-        
-                
-                <!----------------------------PORTFOLIO CONTENT SECTION -------------------------->
-                <section id="portfolio-section" class="portfolio" style="display:none;">
-                     <!-- Project items will be dynamically added here -->
-                   
-                    
-                </section>
-
-
-        <!----------------------------CONTACT FORM CONTENT -------------------------->
-        <!----------------------------CONTACT FORM SECTION -------------------------->
-        <div id="contact-section" class="contact contact-section">
-            <form id="contact-form" class="contactform" method="post">
-                <div class="form-group">
-                    <label for="name"><i class="fa fa-user-circle"></i> Name:</label>
-                    <input type="text" id="name" name="name" required placeholder="First and Last Name">
+            </div>
+            <div class="job">
+                <span class="job-title"><strong>Technologist (DevOps Engineer)</strong></span>
+                <div class="job-details">
+                    <span class="job-company">Strategio.Tech, Miami, FL</span>
+                    <span class="job-dates">October 2021 &mdash; March 2023</span>
                 </div>
-                <div class="form-group">
-                    <label for="phone"><i class="fa fa-tablet"></i> Phone:</label>
-                    <input type="text" id="phone" name="phone" required placeholder="Enter your phone number">
+                <ul>
+                    <li class="gap">Enhanced infrastructure automation using Terraform and AWS EC2, improving deployment
+                        efficiency by
+                        25% and reducing downtime by 15%</li>
+                    <li class="gap">Integrated CI/CD pipelines with Jenkins and Ansible, cutting deployment times by 30%
+                        and boosting
+                        system reliability</li>
+                    <li class="gap">Monitored AWS services in real-time using CloudWatch</li>
+                </ul>
+            </div>
+            <div class="job">
+                <span class="job-title"><strong>AWS Cloud Data Engineer (Intern)</strong></span>
+                <div class="job-details">
+                    <span class="job-company">Belle Fleur Technologies, New York, NY</span>
+                    <span class="job-dates">July 2021 &mdash; October 2021</span>
                 </div>
-                <div class="form-group">
-                    <label for="email"><i class="fa fa-at"></i> Email:</label>
-                    <input type="email" id="email" name="email" required placeholder="Email address">
-                </div>
-                <div class="form-group">
-                    <label for="message"><i class="fa fa-envelope-open-o"></i> Message:</label>
-                    <textarea id="message" name="message" required placeholder="Type your message here..."></textarea>
-                </div>
-                <div class="form-group form-btn">
-                    <button type="submit" title="Send Message">
-                        <i class="fa fa-paper-plane"></i> Send
-                    </button>
-                </div>
-            </form>
-        </div>            
+                <ul>
+                    <li class="gap">Implemented cloud solutions on AWS for data processing and analysis using services
+                        such as Athena,
+                        Kinesis, Glue, and QuickSight, improving data handling efficiency by 35%</li>
+                    <li class="gap">Utilized AWS services (Athena, Kinesis, Glue, QuickSight) for data processing and
+                        analysis</li>
+                    <li class="gap">Developed monitoring tools using AWS CloudWatch, ensuring the reliability and
+                        observability of systems in
+                        a production environment</li>
+                </ul>
+            </div>
+        </section>
 
-        <div class="iconbutton">
-            <a href="#home">
-                <!--Code for the logo to appear and the icon to be actionable-->
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="white" width="63px">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 11.25l-3-3m0 0l-3 3m3-3v7.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-            </a>
-        </div>
 
-        <!--------------------------------------FOOTER SECTION ------------------------------------>
-        <footer class="page__footer">
-            <p>&copy; 2023 - Junior David Roche. All rights reserved </p>
-        </footer>
-        
-        <!---------------------------------------CUSTOM JS SCRIPT ------------------------------------>
-        <script src="script.js"></script>
-        
-    </body>
+
+        <!-------------------------EXTRACURRICULAR SECTION ----------------------->
+        <section class="experience">
+            <h3>EXTRACURRICULAR </h3>
+            <div class="curricular">
+                <div class="curricular-title"><strong>J.P. Morgan Software Engineering Virtual Experience on Forage
+                    </strong></div>
+                <span class="curricular-details">
+                    <span class="curricular-subject">
+                        <a href="https://github.com/DJRoche509/forage-jpmc-swe-task-3" target="_blank"
+                            title="Go to GitHub Repo">JPMC Frameworks & Stocks Viz</a>
+                    </span>
+                    <span class="curricular-dates">October 2023</span>
+                </span>
+                <ul>
+                    <li class="gap"> Optimized local development environment, reducing setup time by 30%</li>
+                    <li class="gap">Repaired web app functionality; revamped data visualization by 40% with a live graph
+                        using Perspective
+                        library</li>
+                    <li class="gap">
+                        Used JPMorgan Chase’s open-source library called Perspective to generate a live graph that
+                        displays
+                        a data feed in a clear and visually appealing way for traders to monitor
+                    </li>
+                </ul>
+            </div>
+            <div class="curricular">
+                <div class="curricular-title"><strong>Student Engineer at HackBright Academy</strong></div>
+                <span class="curricular-details">
+                    <span class="curricular-subject">
+                        <a href="https://github.com/DJRoche509/maBagnole-Rental" target="_blank">Ma Bagnole &mdash;
+                            Rental</a>
+                    </span>
+                    <span class="curricular-dates">July 2023</span>
+                </span>
+                <ul>
+                    <li class="gap">
+                        Developed a full-stack rental car web application using Node.js and
+                        Sequelize for seamless communication with the PostGreSQL database
+                    </li>
+                    <li class="gap">Implemented RESTful APIs, enabling smooth user interactions and data retrieval</li>
+                    <li class="gap">Orchestrated deployment on AWS, leveraging EC2 for hosting, S3 for secure data
+                        storage,
+                        and CloudWatch for monitoring</li>
+                    <li class="gap">
+                        Demonstrated expertise in application security principles, ensuring data integrity and
+                        user privacy through secure coding practices
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+
+
+
+        <!-------------------------CERTIFICATIONS SECTION ----------------------->
+        <section class="certs">
+            <h3>CERTIFICATIONS </h3>
+            <p class="bottom_space gap">
+                <strong>AWS Certified</strong> Cloud Practitioner ; &nbsp;Solutions Architect - Associate ;
+                &nbsp;Developer - Associate ; &nbsp;DevOps Engineer – Professional
+            </p>
+            <p class="bottom_space gap">
+                <strong>Microsoft Certified:</strong> Azure Fundamentals &nbsp;|&nbsp; <strong>PCEP Python
+                </strong>&nbsp;|&nbsp; HTML
+            </p>
+            <p><a href="https://www.credly.com/users/junior-david-roche/badges" target="_blank">Click to view all
+                    digital badges</a> </p>
+
+        </section>
+
+
+        <!-------------------------ACHIEVEMENTS/SCHOLARSHIPS SECTION ----------------------->
+        <section class="achievements" id="achievements">
+            <h3>LEADERSHIPS & ACHIEVEMENTS </h3>
+            <ul class="interest-list">
+                <li> <strong>AWS Alumni Advisor:</strong> Lead All Builders Welcome Grant participants at the AWS
+                    re:Invent 2024 in Las Vegas, providing mentorship and guidance </li>
+                <li> <strong>All Builders Welcome Grant recipient</strong> for AWS reInvent 2023, November 2023 </li>
+                <li> <strong>Recipient of the "AI & ML Programming with Python" scholarship,</strong> sponsored by
+                    Amazon Web Services (AWS) </li>
+            </ul>
+        </section>
+
+
+        <!-------------------------INTERESTS SECTION ----------------------->
+        <section class="interests">
+            <h3>ACTIVITIES / INTERESTS </h3>
+            <ul class="interest-list">
+                <li> Enjoy indoor/outdoor ping pong games</li>
+                <li> Passion for exploring various cultures through national travel</li>
+                <li> Enthusiastic about machine learning and actively participating in machine learning activities</li>
+                <li> Enjoy engaging in carpentry projects, including kitchen remodeling and backyard improvements</li>
+            </ul>
+        </section>
+
+    </div>
+
+
+
+    <!----------------------------PORTFOLIO CONTENT SECTION -------------------------->
+    <section id="portfolio-section" class="portfolio" style="display:none;">
+        <!-- Project items will be dynamically added here -->
+
+
+    </section>
+
+
+    <!----------------------------CONTACT FORM CONTENT -------------------------->
+    <!----------------------------CONTACT FORM SECTION -------------------------->
+    <div id="contact-section" class="contact contact-section">
+        <form id="contact-form" class="contactform" method="post">
+            <div class="form-group">
+                <label for="name"><i class="fa fa-user-circle"></i> Name:</label>
+                <input type="text" id="name" name="name" required placeholder="First and Last Name">
+            </div>
+            <div class="form-group">
+                <label for="phone"><i class="fa fa-tablet"></i> Phone:</label>
+                <input type="text" id="phone" name="phone" required placeholder="Enter your phone number">
+            </div>
+            <div class="form-group">
+                <label for="email"><i class="fa fa-at"></i> Email:</label>
+                <input type="email" id="email" name="email" required placeholder="Email address">
+            </div>
+            <div class="form-group">
+                <label for="message"><i class="fa fa-envelope-open-o"></i> Message:</label>
+                <textarea id="message" name="message" required placeholder="Type your message here..."></textarea>
+            </div>
+            <div class="form-group form-btn">
+                <button type="submit" title="Send Message">
+                    <i class="fa fa-paper-plane"></i> Send
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="iconbutton">
+        <a href="#home">
+            <!--Code for the logo to appear and the icon to be actionable-->
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="white"
+                width="63px">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M15 11.25l-3-3m0 0l-3 3m3-3v7.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+        </a>
+    </div>
+
+    <!--------------------------------------FOOTER SECTION ------------------------------------>
+    <footer class="page__footer">
+        <p>&copy; 2023 - Junior David Roche. All rights reserved </p>
+    </footer>
+
+    <!---------------------------------------CUSTOM JS SCRIPT ------------------------------------>
+    <script src="script.js"></script>
+
+</body>
+
 </html>
