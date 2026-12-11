@@ -18,6 +18,9 @@
     const musicRequestList = document.getElementById("music-request-list");
     const addMusicRequestButton = document.getElementById("add-music-request");
     const submitButton = document.getElementById("submit-rsvp");
+    const confirmation = document.getElementById("rsvp-confirmation");
+    const editRsvpButton = document.getElementById("edit-rsvp");
+    const saveDateButton = document.getElementById("save-the-date");
     const recoveryForm = document.getElementById("recovery-form");
     const recoveryEmail = document.getElementById("recovery-email");
     const recoveryButton = document.getElementById("submit-recovery");
@@ -278,6 +281,89 @@
     let isInvitee = false;
     let addressReleased = false;
 
+    // 7:00-11:30 p.m. Eastern on Saturday, January 2, 2027 (EST, UTC-5).
+    const CALENDAR_EVENT = Object.freeze({
+        uid: "grad-party-2027-01-02@resume.jdroche.com",
+        start: "20270103T000000Z",
+        end: "20270103T043000Z",
+        title: "David’s Graduation Celebration",
+        description:
+            "Celebrating the completion of David’s WGU Master of Science in Computer Science " +
+            "(AI and Machine Learning). Good company, a little music, and a reason to raise a glass."
+    });
+
+    function icsText(value) {
+        return String(value)
+            .replace(/\\/g, "\\\\")
+            .replace(/\r?\n/g, "\\n")
+            .replace(/([,;])/g, "\\$1");
+    }
+
+    function foldIcsLine(line) {
+        return Array.from(line.match(/[\s\S]{1,60}/gu) || [""]).map((part, index) =>
+            index === 0 ? part : ` ${part}`
+        );
+    }
+
+    function buildCalendarFile() {
+        const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+        return [
+            "BEGIN:VCALENDAR",
+            "VERSION:2.0",
+            "PRODID:-//JD Roche//Graduation Celebration//EN",
+            "CALSCALE:GREGORIAN",
+            "METHOD:PUBLISH",
+            "BEGIN:VEVENT",
+            `UID:${CALENDAR_EVENT.uid}`,
+            `DTSTAMP:${stamp}`,
+            `DTSTART:${CALENDAR_EVENT.start}`,
+            `DTEND:${CALENDAR_EVENT.end}`,
+            `SUMMARY:${icsText(CALENDAR_EVENT.title)}`,
+            `DESCRIPTION:${icsText(CALENDAR_EVENT.description)}`,
+            `LOCATION:${icsText(locationLabel.textContent.trim())}`,
+            "END:VEVENT",
+            "END:VCALENDAR"
+        ].flatMap(foldIcsLine).join("\r\n") + "\r\n";
+    }
+
+    function saveTheDate() {
+        const blob = new Blob([buildCalendarFile()], { type: "text/calendar;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "graduation-celebration.ics";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function showConfirmation({ reply, size, songCount }) {
+        const attending = reply === "attending";
+        document.getElementById("confirmation-heading").textContent = attending
+            ? "See you there!"
+            : "Thank you for letting me know.";
+        document.getElementById("summary-reply").textContent = attending
+            ? "Joyfully, yes"
+            : "I’m sorry to miss it";
+        saveDateButton.hidden = !attending;
+        document.getElementById("summary-party-row").hidden = !attending;
+        document.getElementById("summary-party").textContent = String(size);
+        document.getElementById("summary-songs-row").hidden = !(attending && songCount > 0);
+        document.getElementById("summary-songs").textContent =
+            `${songCount} request${songCount === 1 ? "" : "s"}`;
+        form.hidden = true;
+        confirmation.hidden = false;
+        confirmation.focus();
+    }
+
+    function showForm() {
+        confirmation.hidden = true;
+        form.hidden = false;
+        setStatus(inviteStatus, "Update your reply below, then choose “Update my RSVP”.");
+        document.getElementById("guest-name").focus();
+    }
+
     function updateLocationDetail() {
         // Show the "exact location will be shared…" note only to validated invitees,
         // and only until the full address is released.
@@ -398,6 +484,15 @@
                 loadedMessage
             );
             submitButton.textContent = result.saved ? "Update my RSVP" : "Send my RSVP";
+            if (result.saved) {
+                showConfirmation({
+                    reply: result.attendance,
+                    size: Number(result.partySize) || 0,
+                    songCount: result.musicRequestsOptIn === true && Array.isArray(result.musicRequests)
+                        ? result.musicRequests.length
+                        : 0
+                });
+            }
             return true;
         } catch (error) {
             setStatus(
@@ -732,6 +827,11 @@
                 );
             }
             submitButton.textContent = "Update my RSVP";
+            showConfirmation({
+                reply: payload.attendance,
+                size: payload.partySize,
+                songCount: payload.musicRequestsOptIn ? payload.musicRequests.length : 0
+            });
         } catch (error) {
             setStatus(
                 inviteStatus,
@@ -759,6 +859,8 @@
         updateMusicRequestControls();
     });
     addMusicRequestButton.addEventListener("click", () => addMusicRequest());
+    editRsvpButton.addEventListener("click", showForm);
+    saveDateButton.addEventListener("click", saveTheDate);
     form.addEventListener("submit", (event) => {
         submitRsvp(event).catch(() => {
             submitButton.disabled = false;
