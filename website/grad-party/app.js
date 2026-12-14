@@ -289,7 +289,9 @@
         title: "David’s Graduation Celebration",
         description:
             "Celebrating the completion of David’s WGU Master of Science in Computer Science " +
-            "(AI and Machine Learning). Good company, a little music, and a reason to raise a glass."
+            "(AI and Machine Learning). Good company, a little music, and a reason to raise a glass.\\n\\n" +
+            "Attire: Cocktail\\n" +
+            "Classy and elevated-—dressy, celebratory looks encouraged."
     });
 
     function icsText(value) {
