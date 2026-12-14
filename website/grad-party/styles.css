@@ -190,6 +190,32 @@ h1 em {
     border-left: 1px solid var(--line);
 }
 
+.event-details {
+    row-gap: 1.35rem;
+}
+
+.event-details > .detail-wide {
+    grid-column: 1 / -1;
+    padding-top: 1.35rem;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+    text-align: center;
+}
+
+.attire-code {
+    color: var(--green-dark);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.2rem;
+    font-style: italic;
+    line-height: 1.4;
+}
+
+.attire-note {
+    margin-top: 0.1rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
 .detail-label {
     margin-bottom: 0.35rem;
     color: var(--gold);
