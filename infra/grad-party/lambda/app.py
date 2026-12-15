@@ -584,6 +584,11 @@ def _start_email_verification(
 def _confirmation_text(name, attendance, party_size, location):
     attendance_text = "Attending" if attendance == "attending" else "Unable to attend"
     party_text = str(party_size) if attendance == "attending" else "0"
+    attire_line = (
+        "Attire: Cocktail. Classy and elevated: dressy, celebratory looks encouraged.\n"
+        if attendance == "attending"
+        else ""
+    )
     return (
         f"Hi {name},\n\n"
         "Thanks for letting me know. I've saved your graduation party RSVP:\n\n"
@@ -592,6 +597,7 @@ def _confirmation_text(name, attendance, party_size, location):
         "WGU MSCS AIML Graduation Party\n"
         "Saturday, January 2, 2027, 7:00-11:30 PM Eastern\n"
         f"Location: {location}\n\n"
+        f"{attire_line}\n"
         "If you need to change your response, please use your personal invitation link.\n"
         "Can't find it? Request a fresh secure link, sent to this verified email address:\n"
         "https://resume.jdroche.com/grad-party/#recovery-view\n\n"
