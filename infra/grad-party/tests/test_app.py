@@ -516,6 +516,14 @@ class RsvpHandlerTests(unittest.TestCase):
         self.assertNotIn("#invite=", text)
         self.assertNotIn("#access=", text)
 
+    def test_confirmation_email_mentions_attire_only_for_attending_guests(self):
+        attending = app._confirmation_text("Guest", "attending", 2, "North Bethesda, MD")
+        declined = app._confirmation_text("Guest", "declined", 0, "North Bethesda, MD")
+        self.assertIn("Attire: Cocktail.", attending)
+        self.assertNotIn("Attire", declined)
+        self.assertIn("Location: North Bethesda, MD\n\nAttire:", attending)
+        self.assertLess(attending.index("Location:"), attending.index("Attire:"))
+
     def test_public_venue_is_city_only_before_and_after_release(self):
         for moment in (
             self.now,
